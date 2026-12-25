@@ -1,0 +1,442 @@
+{
+  "generated_at": "2026-12-22 19:36:49",
+  "isolated_db": "phase6_isolated.db",
+  "checks": [
+    {
+      "name": "catalogue_non_vide",
+      "ok": true,
+      "detail": 3003
+    },
+    {
+      "name": "A_donnees_non_reelles_presentes",
+      "ok": true,
+      "detail": {
+        "events": 147,
+        "snapshots_all": 28
+      }
+    },
+    {
+      "name": "A_aucun_snapshot_scope_real",
+      "ok": true,
+      "detail": {
+        "snapshots_real": 0
+      }
+    },
+    {
+      "name": "A_aucun_participant_reel",
+      "ok": true,
+      "detail": {
+        "ids": [],
+        "campaign_start": null
+      }
+    },
+    {
+      "name": "A_qualite_insuffisante",
+      "ok": true,
+      "detail": {
+        "status": "insufficient",
+        "label": "Données insuffisantes",
+        "exposures_comptees": 0
+      }
+    },
+    {
+      "name": "A_drifts_insuffisants",
+      "ok": true,
+      "detail": {
+        "data_drift": "insufficient",
+        "feature_drift": "insufficient",
+        "concept_drift": "insufficient"
+      }
+    },
+    {
+      "name": "A_monitoring_insuffisant",
+      "ok": true,
+      "detail": {
+        "latency": "insufficient",
+        "cache_hit_rate": "insufficient",
+        "errors": "insufficient",
+        "score_distribution": "insufficient",
+        "interaction_evolution": "insufficient"
+      }
+    },
+    {
+      "name": "A_endpoint_monitoring_donnees_insuffisantes",
+      "ok": true,
+      "detail": {
+        "status_code": 200,
+        "status": "insufficient"
+      }
+    },
+    {
+      "name": "A_endpoint_drift_donnees_insuffisantes",
+      "ok": true,
+      "detail": {
+        "status_code": 200
+      }
+    },
+    {
+      "name": "A_endpoint_qualite_donnees_insuffisantes",
+      "ok": true,
+      "detail": {
+        "status_code": 200
+      }
+    },
+    {
+      "name": "B_affectation_equilibree",
+      "ok": true,
+      "detail": {
+        "TN": [
+          "A",
+          "B"
+        ],
+        "TA": [
+          "A",
+          "B"
+        ]
+      }
+    },
+    {
+      "name": "B_deux_versions_feature_store",
+      "ok": true,
+      "detail": {
+        "v1": 4,
+        "v2": 5
+      }
+    },
+    {
+      "name": "B_snapshots_reels_enregistres",
+      "ok": true,
+      "detail": {
+        "snapshots_v1": 24,
+        "snapshots_v2": 24
+      }
+    },
+    {
+      "name": "B_endpoint_recommend_operationnel",
+      "ok": true,
+      "detail": {
+        "status_codes": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200
+        ]
+      }
+    },
+    {
+      "name": "B_cache_hit_journalise_par_api",
+      "ok": true,
+      "detail": {
+        "events_sans_cache_hit": 40,
+        "events_avec_cache_hit": 80,
+        "cache_runtime_hits": 8,
+        "cache_runtime_misses": 4
+      }
+    },
+    {
+      "name": "B_participants_reels_detectes",
+      "ok": true,
+      "detail": {
+        "n_participants": 4,
+        "campaign_start": "2026-12-22 19:36:34"
+      }
+    },
+    {
+      "name": "B_qualite_operationnelle",
+      "ok": true,
+      "detail": {
+        "status": "ok",
+        "coverage": 0.034,
+        "ild_at_10": 0.3317,
+        "novelty_at_10": 3.0447,
+        "n_fields": 3,
+        "ctr": 0.1714
+      }
+    },
+    {
+      "name": "B_data_drift_operationnel",
+      "ok": true,
+      "detail": {
+        "oov_rate": 0.0,
+        "field_tv_distance": 0.1289,
+        "risk": "faible",
+        "served_items": 280
+      }
+    },
+    {
+      "name": "B_feature_drift_operationnel",
+      "ok": true,
+      "detail": {
+        "versions_compared": [
+          5,
+          4
+        ],
+        "n_features_compared": 10,
+        "n_drifted_features": 2,
+        "risk": "modere"
+      }
+    },
+    {
+      "name": "B_concept_drift_operationnel",
+      "ok": true,
+      "detail": {
+        "rating_shift": 2.0,
+        "ctr_shift": 0.03,
+        "risk": "eleve",
+        "recent": {
+          "n": 8,
+          "avg_rating": 5.0,
+          "exposures": 200,
+          "clicks": 36,
+          "ctr": 0.18
+        },
+        "prior": {
+          "n": 8,
+          "avg_rating": 3.0,
+          "exposures": 80,
+          "clicks": 12,
+          "ctr": 0.15
+        }
+      }
+    },
+    {
+      "name": "B_latence_p50_p95_operationnelle",
+      "ok": true,
+      "detail": {
+        "recommendation": {
+          "n_requests": 22,
+          "avg_ms": 8.32,
+          "p50_ms": 4.75,
+          "p95_ms": 42.9,
+          "p99_ms": 46.09
+        },
+        "api_recommend": {
+          "n_requests": 12,
+          "avg_ms": 74.05,
+          "p50_ms": 66.56,
+          "p95_ms": 107.04,
+          "p99_ms": 107.67
+        }
+      }
+    },
+    {
+      "name": "B_cache_hit_rate_operationnel",
+      "ok": true,
+      "detail": {
+        "n_requests": 22,
+        "hits": 12,
+        "misses": 10,
+        "hit_rate": 0.5455
+      }
+    },
+    {
+      "name": "B_taux_erreurs_operationnel",
+      "ok": true,
+      "detail": {
+        "total_requests": 27,
+        "errors": 0,
+        "error_rate": 0.0,
+        "server_error_rate": 0.0
+      }
+    },
+    {
+      "name": "B_distribution_scores_operationnelle",
+      "ok": true,
+      "detail": {
+        "n_scores": 280,
+        "mean": 0.4417,
+        "median": 0.4,
+        "models": [
+          "hybrid",
+          "popularity"
+        ]
+      }
+    },
+    {
+      "name": "B_evolution_interactions_operationnelle",
+      "ok": true,
+      "detail": {
+        "n_days": 3,
+        "total_events": 340,
+        "event_volume": {
+          "recommendation_exposure": 280,
+          "click": 48,
+          "view_time": 8,
+          "completion": 4,
+          "feedback": 0
+        }
+      }
+    },
+    {
+      "name": "B_exclusion_non_participants",
+      "ok": true,
+      "detail": {
+        "expositions_reelles": 280,
+        "expositions_totales": 400,
+        "expositions_comptees": 280
+      }
+    },
+    {
+      "name": "B_endpoint_monitoring_operationnel",
+      "ok": true,
+      "detail": {
+        "status_code": 200,
+        "status": "ok",
+        "blocks_status": {
+          "latency": "ok",
+          "cache_hit_rate": "ok",
+          "errors": "ok",
+          "score_distribution": "ok",
+          "interaction_evolution": "ok",
+          "quality": "ok",
+          "data_drift": "ok",
+          "feature_drift": "ok",
+          "concept_drift": "ok"
+        }
+      }
+    },
+    {
+      "name": "B_endpoint_drift_operationnel",
+      "ok": true,
+      "detail": {
+        "status_code": 200
+      }
+    },
+    {
+      "name": "B_endpoint_qualite_operationnel",
+      "ok": true,
+      "detail": {
+        "status_code": 200,
+        "status": "ok"
+      }
+    },
+    {
+      "name": "securite_monitoring_sans_jeton_refuse",
+      "ok": true,
+      "detail": {
+        "status_code": 401
+      }
+    }
+  ],
+  "all_ok": true,
+  "scenario_a_summary": {
+    "non_real_accounts": [
+      "U_P6_HIST",
+      "U_P6_DEMO",
+      "STU_P6PREP0001"
+    ],
+    "quality_status": "insufficient",
+    "quality_label": "Données insuffisantes",
+    "drift_statuses": {
+      "data_drift": "insufficient",
+      "feature_drift": "insufficient",
+      "concept_drift": "insufficient"
+    },
+    "monitoring_statuses": {
+      "latency": "insufficient",
+      "cache_hit_rate": "insufficient",
+      "errors": "insufficient",
+      "score_distribution": "insufficient",
+      "interaction_evolution": "insufficient"
+    }
+  },
+  "scenario_b_summary": {
+    "real_participants": [
+      "STU_P6REAL0001",
+      "STU_P6REAL0002",
+      "STU_P6REAL0003",
+      "STU_P6REAL0004"
+    ],
+    "campaign_start": "2026-12-22 19:36:34",
+    "quality": {
+      "status": "ok",
+      "coverage": 0.034,
+      "ild_at_10": 0.3317,
+      "novelty_at_10": 3.0447,
+      "n_fields": 3
+    },
+    "data_drift": {
+      "status": "ok",
+      "oov_rate": 0.0,
+      "field_tv_distance": 0.1289,
+      "risk": "faible"
+    },
+    "feature_drift": {
+      "status": "ok",
+      "versions_compared": [
+        5,
+        4
+      ],
+      "n_features_compared": 10,
+      "n_drifted_features": 2,
+      "risk": "modere"
+    },
+    "concept_drift": {
+      "status": "ok",
+      "rating_shift": 2.0,
+      "ctr_shift": 0.03,
+      "risk": "eleve"
+    },
+    "latency": {
+      "status": "ok",
+      "recommendation": {
+        "n_requests": 22,
+        "avg_ms": 8.32,
+        "p50_ms": 4.75,
+        "p95_ms": 42.9
+      },
+      "api_recommend": {
+        "n_requests": 12,
+        "avg_ms": 74.05,
+        "p50_ms": 66.56,
+        "p95_ms": 107.04
+      }
+    },
+    "cache_hit_rate": {
+      "status": "ok",
+      "n_requests": 22,
+      "hits": 12,
+      "misses": 10,
+      "hit_rate": 0.5455
+    },
+    "errors": {
+      "status": "ok",
+      "total_requests": 27,
+      "errors": 0,
+      "error_rate": 0.0,
+      "server_error_rate": 0.0
+    },
+    "score_distribution": {
+      "status": "ok",
+      "n_scores": 280,
+      "mean": 0.4417,
+      "median": 0.4,
+      "histogram_bins": 10
+    },
+    "interaction_evolution": {
+      "status": "ok",
+      "n_days": 3,
+      "total_events": 340
+    },
+    "endpoint_monitoring_status": "ok",
+    "endpoint_blocks_status": {
+      "latency": "ok",
+      "cache_hit_rate": "ok",
+      "errors": "ok",
+      "score_distribution": "ok",
+      "interaction_evolution": "ok",
+      "quality": "ok",
+      "data_drift": "ok",
+      "feature_drift": "ok",
+      "concept_drift": "ok"
+    }
+  }
+}

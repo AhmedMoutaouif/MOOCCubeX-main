@@ -1,0 +1,429 @@
+{
+  "source": "course_metadata_light(1).csv",
+  "A_metadata_coverage": {
+    "total_courses": 3781,
+    "with_original_title": 3781,
+    "with_description": 3692,
+    "with_discipline": 547,
+    "with_french_title": 3781,
+    "french_title_rate_pct": 100.0
+  },
+  "B_disciplines": {
+    "n_distinct_disciplines": 81,
+    "courses_with_multiple_disciplines": 112,
+    "top_15": [
+      {
+        "field_zh": "计算机科学与技术",
+        "field_fr": "Informatique",
+        "count": 63
+      },
+      {
+        "field_zh": "艺术学",
+        "field_fr": "Arts",
+        "count": 35
+      },
+      {
+        "field_zh": "外国语言文学",
+        "field_fr": "Langues étrangères",
+        "count": 34
+      },
+      {
+        "field_zh": "数学",
+        "field_fr": "Mathématiques",
+        "count": 21
+      },
+      {
+        "field_zh": "历史学",
+        "field_fr": "Histoire",
+        "count": 20
+      },
+      {
+        "field_zh": "中国语言文学",
+        "field_fr": "Langue et littérature chinoises",
+        "count": 20
+      },
+      {
+        "field_zh": "物理学",
+        "field_fr": "Physique",
+        "count": 20
+      },
+      {
+        "field_zh": "管理科学与工程",
+        "field_fr": "Ingénierie de gestion",
+        "count": 20
+      },
+      {
+        "field_zh": "应用经济学",
+        "field_fr": "Économie appliquée",
+        "count": 19
+      },
+      {
+        "field_zh": "临床医学",
+        "field_fr": "Médecine clinique",
+        "count": 19
+      },
+      {
+        "field_zh": "心理学",
+        "field_fr": "Psychologie",
+        "count": 16
+      },
+      {
+        "field_zh": "工商管理",
+        "field_fr": "Management",
+        "count": 16
+      },
+      {
+        "field_zh": "生物学",
+        "field_fr": "Biologie",
+        "count": 16
+      },
+      {
+        "field_zh": "政治学",
+        "field_fr": "Sciences politiques",
+        "count": 15
+      },
+      {
+        "field_zh": "体育学",
+        "field_fr": "Sciences du sport",
+        "count": 15
+      }
+    ]
+  },
+  "C_target_domains": {
+    "note": "Comptage par mots-cles dans le titre et la description d'origine (donnees reelles). Un cours peut appartenir a plusieurs domaines.",
+    "counts": {
+      "Intelligence artificielle": 75,
+      "Machine Learning": 24,
+      "Deep Learning": 20,
+      "Data Science": 107,
+      "Programmation Python": 14,
+      "Maths et statistiques": 165,
+      "Systemes de recommandation": 2,
+      "NLP": 8,
+      "Blockchain": 7,
+      "Technologies educatives": 136,
+      "Learning Analytics": 0,
+      "Ingenierie pedagogique": 56,
+      "Systemes d'information": 8
+    },
+    "examples": {
+      "Intelligence artificielle": [
+        {
+          "course_id": "C_676949",
+          "title_fr": "Frontières de l’intelligence artificielle et tendances de l’industrie",
+          "title_zh": "人工智能前沿与产业趋势",
+          "matched_in": "titre"
+        },
+        {
+          "course_id": "C_681552",
+          "title_fr": "Intelligence artificielle Microsoft – Plateforme d'analyse de données",
+          "title_zh": "微软人工智能 – 数据分析平台",
+          "matched_in": "titre"
+        },
+        {
+          "course_id": "C_681554",
+          "title_fr": "Intelligence artificielle Microsoft – Cadres et outils d'apprentissage en profondeur",
+          "title_zh": "微软人工智能 – 深度学习框架和工具",
+          "matched_in": "titre"
+        }
+      ],
+      "Machine Learning": [
+        {
+          "course_id": "C_696922",
+          "title_fr": "Apprentissage automatique des mégadonnées",
+          "title_zh": "大数据机器学习",
+          "matched_in": "titre"
+        },
+        {
+          "course_id": "C_697425",
+          "title_fr": "AWS Cloud Computing-Amazon ML Machine Learning en pratique",
+          "title_zh": "AWS 云计算--Amazon ML 机器学习实战",
+          "matched_in": "titre"
+        },
+        {
+          "course_id": "C_947794",
+          "title_fr": "Bootcamp avancé sur l'apprentissage automatique",
+          "title_zh": "高级机器学习训练营",
+          "matched_in": "titre"
+        }
+      ],
+      "Deep Learning": [
+        {
+          "course_id": "C_681554",
+          "title_fr": "Intelligence artificielle Microsoft – Cadres et outils d'apprentissage en profondeur",
+          "title_zh": "微软人工智能 – 深度学习框架和工具",
+          "matched_in": "titre"
+        },
+        {
+          "course_id": "C_696513",
+          "title_fr": "Camp de formation pratique sur l'apprentissage profond",
+          "title_zh": "深度学习实战训练营",
+          "matched_in": "titre"
+        },
+        {
+          "course_id": "C_707087",
+          "title_fr": "Première expérience avec les compétences en IA - Introduction et utilisation pratique du deep learning PaddlePaddle (Baidu Yunzhi Academy)",
+          "title_zh": "AI技能初体验-PaddlePaddle深度学习入门与实战（百度云智学院）",
+          "matched_in": "titre"
+        }
+      ],
+      "Data Science": [
+        {
+          "course_id": "C_597208",
+          "title_fr": "Exploration de données : théorie et algorithmes",
+          "title_zh": "数据挖掘：理论与算法",
+          "matched_in": "titre"
+        },
+        {
+          "course_id": "C_676943",
+          "title_fr": "Big Data et Internet des objets",
+          "title_zh": "大数据与物联网",
+          "matched_in": "titre"
+        },
+        {
+          "course_id": "C_677129",
+          "title_fr": "Exploration des mégadonnées médiatiques et pratique de cas",
+          "title_zh": "媒体大数据挖掘与案例实战",
+          "matched_in": "titre"
+        }
+      ],
+      "Programmation Python": [
+        {
+          "course_id": "C_681909",
+          "title_fr": "Classe de certificat Python base zéro",
+          "title_zh": "Python零基础证书班 ",
+          "matched_in": "titre"
+        },
+        {
+          "course_id": "C_682347",
+          "title_fr": "Classe de certificat Python base zéro",
+          "title_zh": "Python零基础证书班 ",
+          "matched_in": "titre"
+        },
+        {
+          "course_id": "C_696674",
+          "title_fr": "Introduction à la programmation interactive Python",
+          "title_zh": "Python 交互式程序设计导论",
+          "matched_in": "titre"
+        }
+      ],
+      "Maths et statistiques": [
+        {
+          "course_id": "C_584329",
+          "title_fr": "Calcul - Théorie des limites et fonctions d'une variable",
+          "title_zh": "微积分——极限理论与一元函数",
+          "matched_in": "titre"
+        },
+        {
+          "course_id": "C_681299",
+          "title_fr": "Statistiques",
+          "title_zh": "统计学",
+          "matched_in": "titre"
+        },
+        {
+          "course_id": "C_681682",
+          "title_fr": "théorie mathématique des jeux",
+          "title_zh": "数学博弈论",
+          "matched_in": "titre"
+        }
+      ],
+      "Systemes de recommandation": [
+        {
+          "course_id": "C_1824311",
+          "title_fr": "Camp de formation sur le système de recommandation, cours de tests internes",
+          "title_zh": "推荐系统训练营内部测试班",
+          "matched_in": "titre"
+        },
+        {
+          "course_id": "C_1628052",
+          "title_fr": "Camp de formation sur le système de recommandation",
+          "title_zh": "推荐系统训练营",
+          "matched_in": "titre"
+        }
+      ],
+      "NLP": [
+        {
+          "course_id": "C_696803",
+          "title_fr": "Première expérience avec les compétences en IA - Traitement du langage naturel (Baidu Yunzhi Academy)",
+          "title_zh": "AI技能初体验-自然语言处理（百度云智学院）",
+          "matched_in": "titre"
+        },
+        {
+          "course_id": "C_2298126",
+          "title_fr": "traitement du langage naturel",
+          "title_zh": "自然语言处理",
+          "matched_in": "titre"
+        },
+        {
+          "course_id": "C_1944971",
+          "title_fr": "Théorie et pratique : traitement du langage naturel",
+          "title_zh": "理论和实践：自然语言处理",
+          "matched_in": "titre"
+        }
+      ],
+      "Blockchain": [
+        {
+          "course_id": "C_681103",
+          "title_fr": "Introduction à la technologie Blockchain – Formation de compétition universitaire Blockchain",
+          "title_zh": "区块链技术入门——高校区块链大赛培训",
+          "matched_in": "titre"
+        },
+        {
+          "course_id": "C_697195",
+          "title_fr": "Micro-diplôme d'ingénieur d'application Blockchain",
+          "title_zh": "区块链应用工程师微学位",
+          "matched_in": "titre"
+        },
+        {
+          "course_id": "C_901913",
+          "title_fr": "Microdiplôme d'ingénieur d'application Blockchain (nouveau)",
+          "title_zh": "区块链应用工程师微学位（新）",
+          "matched_in": "titre"
+        }
+      ],
+      "Technologies educatives": [
+        {
+          "course_id": "C_676967",
+          "title_fr": "Technologie et pratique de l'éducation chinoise",
+          "title_zh": "华文教育技术与实践",
+          "matched_in": "titre"
+        },
+        {
+          "course_id": "C_677038",
+          "title_fr": "Le maître enseignant à l’ère e – les méthodes de formation des enseignants MOOC",
+          "title_zh": "e时代的大佬师——慕课教师的修炼心法",
+          "matched_in": "titre"
+        },
+        {
+          "course_id": "C_677043",
+          "title_fr": "MOOC demandé",
+          "title_zh": "慕课问道",
+          "matched_in": "titre"
+        }
+      ],
+      "Learning Analytics": [],
+      "Ingenierie pedagogique": [
+        {
+          "course_id": "C_680937",
+          "title_fr": "Méthode d'enseignement ludique du chinois",
+          "title_zh": "华文趣味教学法",
+          "matched_in": "titre"
+        },
+        {
+          "course_id": "C_696821",
+          "title_fr": "Conception de cours STEM et analyse de cas",
+          "title_zh": "STEM课程设计与案例分析",
+          "matched_in": "titre"
+        },
+        {
+          "course_id": "C_837991",
+          "title_fr": "Conception pédagogique pour l'enseignement du chinois comme langue étrangère",
+          "title_zh": "对外汉语课堂教学设计",
+          "matched_in": "titre"
+        }
+      ],
+      "Systemes d'information": [
+        {
+          "course_id": "C_677151",
+          "title_fr": "système d'information comptable",
+          "title_zh": "会计信息系统",
+          "matched_in": "titre"
+        },
+        {
+          "course_id": "C_758961",
+          "title_fr": "Système d'information comptable (obsolète)",
+          "title_zh": "会计信息系统（作废）",
+          "matched_in": "titre"
+        },
+        {
+          "course_id": "C_854667",
+          "title_fr": "système d'information comptable",
+          "title_zh": "会计信息系统",
+          "matched_in": "titre"
+        }
+      ]
+    }
+  },
+  "D_language": {
+    "courses_with_cjk_original_title": 3398,
+    "courses_with_cjk_rate_pct": 89.87,
+    "courses_fr_title_differs_from_original": 3781,
+    "note": "Le contenu pedagogique d'origine est en chinois (zh) lorsque le titre d'origine contient des caracteres CJK ; le titre affiche est une traduction francaise. Les deux sont conserves."
+  },
+  "E_onboarding_themes": {
+    "n_themes": 16,
+    "themes": {
+      "Informatique": {
+        "field_zh": "计算机科学与技术",
+        "courses": 63
+      },
+      "Mathématiques": {
+        "field_zh": "数学",
+        "courses": 21
+      },
+      "Physique": {
+        "field_zh": "物理学",
+        "courses": 20
+      },
+      "Arts": {
+        "field_zh": "艺术学",
+        "courses": 35
+      },
+      "Langues étrangères": {
+        "field_zh": "外国语言文学",
+        "courses": 34
+      },
+      "Langue et littérature chinoises": {
+        "field_zh": "中国语言文学",
+        "courses": 20
+      },
+      "Histoire": {
+        "field_zh": "历史学",
+        "courses": 20
+      },
+      "Philosophie": {
+        "field_zh": "哲学",
+        "courses": 11
+      },
+      "Psychologie": {
+        "field_zh": "心理学",
+        "courses": 16
+      },
+      "Économie appliquée": {
+        "field_zh": "应用经济学",
+        "courses": 19
+      },
+      "Management": {
+        "field_zh": "工商管理",
+        "courses": 16
+      },
+      "Ingénierie de gestion": {
+        "field_zh": "管理科学与工程",
+        "courses": 20
+      },
+      "Médecine clinique": {
+        "field_zh": "临床医学",
+        "courses": 19
+      },
+      "Biologie": {
+        "field_zh": "生物学",
+        "courses": 16
+      },
+      "Sciences politiques": {
+        "field_zh": "政治学",
+        "courses": 15
+      },
+      "Sciences de l'éducation": {
+        "field_zh": "教育学",
+        "courses": 12
+      }
+    }
+  },
+  "F_integrity": {
+    "translations_total": 3781,
+    "orphan_translations_not_in_metadata": 0,
+    "orphan_examples": [],
+    "empty_translations": 0,
+    "principle": "Aucune traduction / description / prerequis n'a ete inventee. Les metadonnees de cours n'exposent AUCUN champ de prerequis verifie ; aucun prerequis n'est donc affiche."
+  }
+}

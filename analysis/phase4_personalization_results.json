@@ -1,0 +1,98 @@
+{
+  "config": {
+    "theme_a": "计算机科学与技术",
+    "theme_b": "数学",
+    "interaction_discipline": "艺术学",
+    "n_interaction_courses": 8
+  },
+  "A1_different_themes_different_recs": {
+    "strategy_a": "tfidf_themes",
+    "strategy_b": "tfidf_themes",
+    "overlap_jaccard": 0.0,
+    "distinct": true
+  },
+  "A2_recs_evolve_after_interactions": {
+    "strategy_before": "tfidf_themes",
+    "strategy_after": "mf_foldin_tfidf",
+    "overlap_jaccard": 0.0526,
+    "changed": true,
+    "discipline_fraction_before": 0.0,
+    "discipline_fraction_after": 0.0,
+    "strategy_is_foldin": true
+  },
+  "A3_xai": {
+    "all_have_explanations": true,
+    "reason_types": [
+      "latent",
+      "popularity",
+      "theme"
+    ],
+    "example": [
+      {
+        "course_id": "C_697091",
+        "explanations": [
+          {
+            "type": "theme",
+            "detail": "Correspond à vos thèmes : Informatique"
+          },
+          {
+            "type": "latent",
+            "detail": "Profil latent (factorisation) construit à partir de vos interactions"
+          },
+          {
+            "type": "popularity",
+            "detail": "Cours fréquemment suivi (popularité)"
+          }
+        ]
+      },
+      {
+        "course_id": "C_696724",
+        "explanations": [
+          {
+            "type": "latent",
+            "detail": "Profil latent (factorisation) construit à partir de vos interactions"
+          },
+          {
+            "type": "popularity",
+            "detail": "Cours fréquemment suivi (popularité)"
+          }
+        ]
+      },
+      {
+        "course_id": "C_782490",
+        "explanations": [
+          {
+            "type": "latent",
+            "detail": "Profil latent (factorisation) construit à partir de vos interactions"
+          },
+          {
+            "type": "popularity",
+            "detail": "Cours fréquemment suivi (popularité)"
+          }
+        ]
+      }
+    ]
+  },
+  "A4_negative_preferences": {
+    "n_negative_interactions": 3,
+    "disliked_excluded": true,
+    "ranking_changed_by_penalty": true,
+    "overlap_jaccard_pos_vs_neg": 0.8182
+  },
+  "B_api_integration": {
+    "before": {
+      "status_code": 200,
+      "strategy": "tfidf_themes",
+      "cold_start": true,
+      "n_positive_interactions": 0,
+      "first_has_explanations": true
+    },
+    "event_status": 200,
+    "after": {
+      "status_code": 200,
+      "strategy": "mf_foldin_tfidf",
+      "n_positive_interactions": 1,
+      "first_has_explanations": true
+    }
+  }
+}

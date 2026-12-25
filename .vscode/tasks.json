@@ -1,0 +1,11 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Launch MOOCCubeX backend and frontend",
+			"type": "shell",
+			"command": "Set-Location -LiteralPath deployment; $moocBackend = Start-Process -FilePath uvicorn.exe -ArgumentList 'app.main:app --host 127.0.0.1 --port 8000' -NoNewWindow -PassThru; try { streamlit.exe run frontend/streamlit_app.py --server.address 127.0.0.1 --server.port 8501 --server.headless true } finally { if (!$moocBackend.HasExited) { Stop-Process -Id $moocBackend.Id } }",
+			"isBackground": true
+		}
+	]
+}

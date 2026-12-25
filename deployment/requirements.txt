@@ -1,0 +1,15 @@
+# Dependances de la plateforme de recommandation MOOCCubeX (API + frontend + scripts)
+fastapi
+uvicorn[standard]
+pydantic
+streamlit
+requests
+pandas
+matplotlib
+numpy
+scipy
+torch
+xlsxwriter
+
+# Requis par FastAPI TestClient pour les tests d'integration locaux.
+httpx

@@ -1,0 +1,19 @@
+{
+  "extracted": 113,
+  "loaded": 93,
+  "rejected": {
+    "missing_user_or_course": 0,
+    "demo_account": 20,
+    "test_or_unknown_user": 0,
+    "duplicate": 0,
+    "invalid_value": 0
+  },
+  "by_event_type": {
+    "click": 4,
+    "recommendation_exposure": 85,
+    "view_time": 4
+  },
+  "demo_accounts_excluded": 2,
+  "inserted_now": 0,
+  "run_at": "2026-12-19T18:45:05.298626+00:00"
+}

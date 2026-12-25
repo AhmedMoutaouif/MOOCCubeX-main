@@ -1,0 +1,48 @@
+# ===========================================================================
+# MOOCCubeX — fichiers exclus de Git
+# ===========================================================================
+
+# Identifiants de connexion de la cohorte de campagne (mots de passe temporaires
+# EN CLAIR). Dossier prive, ne doit JAMAIS etre committe.
+deployment/demo_cohort/
+
+# Classeurs confidentiels des comptes de demonstration / campagne (mots de passe
+# en clair, remise individuelle uniquement).
+data/demo/*.xlsx
+data/campaign/*.xlsx
+
+# Base SQLite isolee de demonstration (ne contient que des donnees simulees).
+deployment/app/database/recommendations_demo.db
+deployment/app/database/recommendations_campagne_simulation.db
+
+# Rapports d'analyse / nettoyage des comptes (peuvent exposer des identifiants).
+_cleanup_report.txt
+
+# Secret d'administration local (le mot de passe doit rester en variable
+# d'environnement MOOCCUBEX_ADMIN_PASSWORD ; ce fichier ne doit pas etre versionne).
+deployment/.admin_password
+
+# Sauvegardes locales et environnements virtuels.
+backups/
+.venv/
+.tools/
+
+# Artefacts Python / notebooks.
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Dataset brut voluminaux (donnees historiques MOOCCubeX conservees localement).
+scripts/entities/
+scripts/relations/
+
+# Donnees generees, poids des modeles et bases locales
+/data/processed/enrollments_*.csv
+/data/processed/user-course-*.csv
+/data/processed/train.csv
+/data/processed/test.csv
+/data/processed/validation.csv
+/models/**/*.pth
+/deployment/app/database/*.db
+/tmp*/prod_copy.db

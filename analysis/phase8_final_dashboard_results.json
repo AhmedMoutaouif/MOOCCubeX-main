@@ -1,0 +1,1245 @@
+{
+  "phase": "P8",
+  "objective": "Dashboard administrateur final : populations separees, affectations/strategies, metriques en ligne, equite, diversite, hors ligne, monitoring, A/B unite etudiant avec limites",
+  "production_state": {
+    "status_code": 200,
+    "populations": [
+      {
+        "account_type": "real",
+        "label": "Participants réels (activés + consentement)",
+        "n_accounts": 0,
+        "n_current_version_assignments": 0,
+        "n_active": 0,
+        "n_with_consent": 0,
+        "n_with_recommendations": 0,
+        "n_with_feedback": 0,
+        "recommendations_count": 0,
+        "feedback_count": 0,
+        "events_count": 0,
+        "interactions_count": 0,
+        "included_in_ab_report": true
+      },
+      {
+        "account_type": "prepared",
+        "label": "Comptes préparés (en attente d'activation)",
+        "n_accounts": 40,
+        "n_current_version_assignments": 40,
+        "n_active": 0,
+        "n_with_consent": 0,
+        "n_with_recommendations": 0,
+        "n_with_feedback": 0,
+        "recommendations_count": 0,
+        "feedback_count": 0,
+        "events_count": 0,
+        "interactions_count": 0,
+        "included_in_ab_report": false
+      },
+      {
+        "account_type": "historical",
+        "label": "Comptes historiques MOOCCubeX (hors campagne)",
+        "n_accounts": 4,
+        "n_current_version_assignments": 0,
+        "n_active": 2,
+        "n_with_consent": 4,
+        "n_with_recommendations": 4,
+        "n_with_feedback": 1,
+        "recommendations_count": 300,
+        "feedback_count": 2,
+        "events_count": 221,
+        "interactions_count": 16,
+        "included_in_ab_report": false
+      },
+      {
+        "account_type": "demo",
+        "label": "Comptes de démonstration (exclus des résultats réels)",
+        "n_accounts": 2,
+        "n_current_version_assignments": 0,
+        "n_active": 0,
+        "n_with_consent": 2,
+        "n_with_recommendations": 2,
+        "n_with_feedback": 0,
+        "recommendations_count": 30,
+        "feedback_count": 0,
+        "events_count": 30,
+        "interactions_count": 0,
+        "included_in_ab_report": false
+      }
+    ],
+    "ab_conclusion": {
+      "statistical_unit": "étudiant (moyenne des notes par étudiant)",
+      "n_students_with_feedback": {
+        "A": 0,
+        "B": 0
+      },
+      "sample_limits": {
+        "min_students_per_group_test": 2,
+        "min_students_per_group_conclusion": 5,
+        "recommended_students_per_group": 30
+      },
+      "winner": null,
+      "label": "Données insuffisantes",
+      "insufficient_data": true,
+      "summary": "Aucune évaluation n'a encore été collectée. L'expérience A/B ne peut pas encore être conclue."
+    },
+    "strategy_status": "insufficient"
+  },
+  "scenario": {
+    "final_dashboard_status": 200,
+    "students_forbidden_status": 403,
+    "populations": [
+      {
+        "account_type": "real",
+        "label": "Participants réels (activés + consentement)",
+        "n_accounts": 12,
+        "n_current_version_assignments": 12,
+        "n_active": 6,
+        "n_with_consent": 12,
+        "n_with_recommendations": 12,
+        "n_with_feedback": 12,
+        "recommendations_count": 60,
+        "feedback_count": 14,
+        "events_count": 77,
+        "interactions_count": 17,
+        "included_in_ab_report": true
+      },
+      {
+        "account_type": "prepared",
+        "label": "Comptes préparés (en attente d'activation)",
+        "n_accounts": 2,
+        "n_current_version_assignments": 2,
+        "n_active": 0,
+        "n_with_consent": 2,
+        "n_with_recommendations": 0,
+        "n_with_feedback": 1,
+        "recommendations_count": 0,
+        "feedback_count": 1,
+        "events_count": 0,
+        "interactions_count": 0,
+        "included_in_ab_report": false
+      },
+      {
+        "account_type": "historical",
+        "label": "Comptes historiques MOOCCubeX (hors campagne)",
+        "n_accounts": 1,
+        "n_current_version_assignments": 0,
+        "n_active": 0,
+        "n_with_consent": 1,
+        "n_with_recommendations": 0,
+        "n_with_feedback": 1,
+        "recommendations_count": 0,
+        "feedback_count": 1,
+        "events_count": 0,
+        "interactions_count": 0,
+        "included_in_ab_report": false
+      },
+      {
+        "account_type": "demo",
+        "label": "Comptes de démonstration (exclus des résultats réels)",
+        "n_accounts": 1,
+        "n_current_version_assignments": 0,
+        "n_active": 0,
+        "n_with_consent": 1,
+        "n_with_recommendations": 0,
+        "n_with_feedback": 1,
+        "recommendations_count": 0,
+        "feedback_count": 1,
+        "events_count": 0,
+        "interactions_count": 0,
+        "included_in_ab_report": false
+      }
+    ],
+    "ab_real": {
+      "experiment_version": "exp_campaign_v1",
+      "scope": "participants réels uniquement (account_type='real', comptes historique/préparé/démo exclus) de la version exp_campaign_v1",
+      "statistical_unit": "étudiant (moyenne des notes par étudiant)",
+      "statistical_metric": "note de satisfaction moyenne par étudiant (1-5)",
+      "sample_limits": {
+        "min_students_per_group_test": 2,
+        "min_students_per_group_conclusion": 5,
+        "recommended_students_per_group": 30
+      },
+      "groups": {
+        "A": {
+          "group": "A",
+          "model": "popularity",
+          "model_label": "Popularité (témoin)",
+          "served_models": [
+            {
+              "model": "popularity",
+              "label": "Popularité (témoin)",
+              "students": 6
+            }
+          ],
+          "students": 6,
+          "feedback_count": 8,
+          "students_with_feedback": 6,
+          "average_rating": 4.5,
+          "satisfaction_rate": 100.0,
+          "recommendations_total": 30,
+          "avg_recommendations_per_student": 5.0,
+          "participation_rate": 100.0,
+          "exposures": 30,
+          "clicks": 0,
+          "completions": 0,
+          "click_rate": 0.0,
+          "completion_rate": 0.0,
+          "avg_latency_ms": 12.5
+        },
+        "B": {
+          "group": "B",
+          "model": "hybrid",
+          "model_label": "Hybride (MF + Contenu TF-IDF)",
+          "served_models": [
+            {
+              "model": "hybrid",
+              "label": "Hybride (MF + Contenu TF-IDF)",
+              "students": 6
+            }
+          ],
+          "students": 6,
+          "feedback_count": 6,
+          "students_with_feedback": 6,
+          "average_rating": 2.33,
+          "satisfaction_rate": 0.0,
+          "recommendations_total": 30,
+          "avg_recommendations_per_student": 5.0,
+          "participation_rate": 100.0,
+          "exposures": 30,
+          "clicks": 6,
+          "completions": 2,
+          "click_rate": 20.0,
+          "completion_rate": 6.67,
+          "avg_latency_ms": 14.5
+        }
+      },
+      "versions": [
+        {
+          "version": "exp_campaign_v1",
+          "students": 12
+        }
+      ],
+      "statistics": {
+        "test": "t-test de Welch (variances inégales)",
+        "metric": "note de satisfaction moyenne par étudiant (1-5)",
+        "statistical_unit": "étudiant (moyenne des notes par étudiant)",
+        "n_a": 6,
+        "n_b": 6,
+        "applicable": true,
+        "sample_limits": {
+          "min_students_per_group_test": 2,
+          "min_students_per_group_conclusion": 5,
+          "recommended_students_per_group": 30,
+          "small_sample": true,
+          "power_note": "Échantillon réduit (< 30 étudiants par groupe) : puissance statistique limitée."
+        },
+        "note": "Analyse exploratoire : échantillon réduit, interprétation prudente requise.",
+        "mean_a": 4.667,
+        "mean_b": 2.333,
+        "difference": 2.333,
+        "t_stat": 7.8262,
+        "p_value": 0.0,
+        "cohen_d": 4.518,
+        "effect_size": "grand",
+        "ci95_difference": [
+          1.669,
+          2.998
+        ],
+        "significant_95": true,
+        "n_ratings_a": 8,
+        "n_ratings_b": 6
+      },
+      "conclusion": {
+        "statistical_unit": "étudiant (moyenne des notes par étudiant)",
+        "n_students_with_feedback": {
+          "A": 6,
+          "B": 6
+        },
+        "sample_limits": {
+          "min_students_per_group_test": 2,
+          "min_students_per_group_conclusion": 5,
+          "recommended_students_per_group": 30
+        },
+        "winner": "A",
+        "label": null,
+        "insufficient_data": false,
+        "significant": true,
+        "summary": "Sur les participants réels (unité statistique : étudiant), le groupe A (Popularité (témoin)) obtient une note moyenne étudiante supérieure à celle du groupe B (Hybride (MF + Contenu TF-IDF)) : 4.667/5 contre 2.333/5 (A vs B), différence de 2.333 point, IC 95 % [1.669 ; 2.998], t de Welch = 7.8262, p = 0.0, d de Cohen = 4.518 (grand). Différence statistiquement significative au seuil 0,05. Prudence : échantillon réduit (6 et 6 étudiants évaluateurs, moins de 30 par groupe recommandés pour une puissance suffisante)."
+      }
+    },
+    "strategy_usage": {
+      "scope": "participants_reels_version_courante",
+      "experiment_version": "exp_campaign_v1",
+      "overall": {
+        "status": "ok",
+        "label": null,
+        "reason": null,
+        "n_exposures": 60,
+        "n_students": 12,
+        "categories": {
+          "warm_start": {
+            "label": "Warm-start (profil MF existant)",
+            "exposures": 10,
+            "share": 0.1667,
+            "students": 2
+          },
+          "fold_in": {
+            "label": "Fold-in MF (cold-start avec interactions)",
+            "exposures": 10,
+            "share": 0.1667,
+            "students": 2
+          },
+          "cold_start": {
+            "label": "Cold-start (thématique / popularité)",
+            "exposures": 40,
+            "share": 0.6667,
+            "students": 8
+          }
+        },
+        "strategies": [
+          {
+            "strategy": "popularity",
+            "label": "Popularité (cold-start / témoin)",
+            "exposures": 30,
+            "students": 6
+          },
+          {
+            "strategy": "mf_foldin",
+            "label": "Fold-in MF",
+            "exposures": 10,
+            "students": 2
+          },
+          {
+            "strategy": "mf_tfidf",
+            "label": "MF + contenu TF-IDF (profil chaud)",
+            "exposures": 10,
+            "students": 2
+          },
+          {
+            "strategy": "tfidf_themes",
+            "label": "TF-IDF thématique (cold-start)",
+            "exposures": 10,
+            "students": 2
+          }
+        ],
+        "models": [
+          {
+            "model": "popularity",
+            "label": "Popularité (témoin)",
+            "exposures": 30,
+            "students": 6
+          },
+          {
+            "model": "hybrid",
+            "label": "Hybride (MF + Contenu TF-IDF)",
+            "exposures": 30,
+            "students": 6
+          }
+        ]
+      },
+      "by_group": {
+        "A": {
+          "status": "ok",
+          "label": null,
+          "reason": null,
+          "n_exposures": 30,
+          "n_students": 6,
+          "categories": {
+            "warm_start": {
+              "label": "Warm-start (profil MF existant)",
+              "exposures": 0,
+              "share": 0.0,
+              "students": 0
+            },
+            "fold_in": {
+              "label": "Fold-in MF (cold-start avec interactions)",
+              "exposures": 0,
+              "share": 0.0,
+              "students": 0
+            },
+            "cold_start": {
+              "label": "Cold-start (thématique / popularité)",
+              "exposures": 30,
+              "share": 1.0,
+              "students": 6
+            }
+          },
+          "strategies": [
+            {
+              "strategy": "popularity",
+              "label": "Popularité (cold-start / témoin)",
+              "exposures": 30,
+              "students": 6
+            }
+          ],
+          "models": [
+            {
+              "model": "popularity",
+              "label": "Popularité (témoin)",
+              "exposures": 30,
+              "students": 6
+            }
+          ]
+        },
+        "B": {
+          "status": "ok",
+          "label": null,
+          "reason": null,
+          "n_exposures": 30,
+          "n_students": 6,
+          "categories": {
+            "warm_start": {
+              "label": "Warm-start (profil MF existant)",
+              "exposures": 10,
+              "share": 0.3333,
+              "students": 2
+            },
+            "fold_in": {
+              "label": "Fold-in MF (cold-start avec interactions)",
+              "exposures": 10,
+              "share": 0.3333,
+              "students": 2
+            },
+            "cold_start": {
+              "label": "Cold-start (thématique / popularité)",
+              "exposures": 10,
+              "share": 0.3333,
+              "students": 2
+            }
+          },
+          "strategies": [
+            {
+              "strategy": "mf_foldin",
+              "label": "Fold-in MF",
+              "exposures": 10,
+              "students": 2
+            },
+            {
+              "strategy": "mf_tfidf",
+              "label": "MF + contenu TF-IDF (profil chaud)",
+              "exposures": 10,
+              "students": 2
+            },
+            {
+              "strategy": "tfidf_themes",
+              "label": "TF-IDF thématique (cold-start)",
+              "exposures": 10,
+              "students": 2
+            }
+          ],
+          "models": [
+            {
+              "model": "hybrid",
+              "label": "Hybride (MF + Contenu TF-IDF)",
+              "exposures": 30,
+              "students": 6
+            }
+          ]
+        }
+      }
+    },
+    "online_metrics": {
+      "scope": "participants réels de la version courante (exp_campaign_v1)",
+      "status": "ok",
+      "label": null,
+      "reason": null,
+      "groups": {
+        "A": {
+          "group": "A",
+          "model": "popularity",
+          "model_label": "Popularité (témoin)",
+          "served_models": [
+            {
+              "model": "popularity",
+              "label": "Popularité (témoin)",
+              "students": 6
+            }
+          ],
+          "students": 6,
+          "feedback_count": 8,
+          "students_with_feedback": 6,
+          "average_rating": 4.5,
+          "satisfaction_rate": 100.0,
+          "recommendations_total": 30,
+          "avg_recommendations_per_student": 5.0,
+          "participation_rate": 100.0,
+          "exposures": 30,
+          "clicks": 0,
+          "completions": 0,
+          "click_rate": 0.0,
+          "completion_rate": 0.0,
+          "avg_latency_ms": 12.5,
+          "satisfaction_status": "ok",
+          "satisfaction_label": null
+        },
+        "B": {
+          "group": "B",
+          "model": "hybrid",
+          "model_label": "Hybride (MF + Contenu TF-IDF)",
+          "served_models": [
+            {
+              "model": "hybrid",
+              "label": "Hybride (MF + Contenu TF-IDF)",
+              "students": 6
+            }
+          ],
+          "students": 6,
+          "feedback_count": 6,
+          "students_with_feedback": 6,
+          "average_rating": 2.33,
+          "satisfaction_rate": 0.0,
+          "recommendations_total": 30,
+          "avg_recommendations_per_student": 5.0,
+          "participation_rate": 100.0,
+          "exposures": 30,
+          "clicks": 6,
+          "completions": 2,
+          "click_rate": 20.0,
+          "completion_rate": 6.67,
+          "avg_latency_ms": 14.5,
+          "satisfaction_status": "ok",
+          "satisfaction_label": null
+        }
+      },
+      "students_activity": {
+        "real_participants": 12,
+        "active": 6,
+        "with_consent": 12,
+        "with_recommendations": 12,
+        "with_feedback": 12
+      }
+    },
+    "equity": {
+      "scope": "participants_reels_version_courante",
+      "experiment_version": "exp_campaign_v1",
+      "status": "ok",
+      "label": null,
+      "reason": null,
+      "cohorts": {
+        "TN": {
+          "A": {
+            "n_students": 3,
+            "n_ratings": 5,
+            "n_students_with_feedback": 3,
+            "interactions": 0,
+            "avg_rating": 4.2
+          },
+          "B": {
+            "n_students": 3,
+            "n_ratings": 3,
+            "n_students_with_feedback": 3,
+            "interactions": 9,
+            "avg_rating": 2.33
+          }
+        },
+        "TA": {
+          "A": {
+            "n_students": 3,
+            "n_ratings": 3,
+            "n_students_with_feedback": 3,
+            "interactions": 0,
+            "avg_rating": 5.0
+          },
+          "B": {
+            "n_students": 3,
+            "n_ratings": 3,
+            "n_students_with_feedback": 3,
+            "interactions": 8,
+            "avg_rating": 2.33
+          }
+        },
+        "non_renseigne": {
+          "A": {
+            "n_students": 0,
+            "n_ratings": 0,
+            "n_students_with_feedback": 0,
+            "interactions": 0,
+            "avg_rating": null
+          },
+          "B": {
+            "n_students": 0,
+            "n_ratings": 0,
+            "n_students_with_feedback": 0,
+            "interactions": 0,
+            "avg_rating": null
+          }
+        }
+      }
+    },
+    "diversity_language": {
+      "scope": "participants_reels_version_courante",
+      "experiment_version": "exp_campaign_v1",
+      "status": "ok",
+      "label": null,
+      "reason": null,
+      "by_group": {
+        "A": {
+          "n_students": 6,
+          "n_exposures": 30,
+          "distinct_exposed_courses": 10,
+          "exposed_language": {
+            "zh": {
+              "exposures": 30,
+              "share": 1.0
+            }
+          },
+          "exposed_n_fields": 1,
+          "exposed_discipline_entropy": 0.0,
+          "served_users": 6,
+          "ild_at_10": 0.6765,
+          "novelty_at_10": 10.3622,
+          "distinct_recommended_courses": 10,
+          "coverage_rankable": 0.0023,
+          "coverage_eligible_rankable": 0.0405,
+          "status": "ok",
+          "label": null,
+          "reason": null,
+          "recommended_discipline_entropy": 0.0,
+          "top_courses": [
+            {
+              "course_id": "C_1557390",
+              "course_name": "apprentissage automatique",
+              "course_name_original": "机器学习",
+              "name_original": "机器学习",
+              "content_language": "zh",
+              "count": 5
+            },
+            {
+              "course_id": "C_1628052",
+              "course_name": "Camp de formation sur le système de recommandation",
+              "course_name_original": "推荐系统训练营",
+              "name_original": "推荐系统训练营",
+              "content_language": "zh",
+              "count": 5
+            },
+            {
+              "course_id": "C_1552662",
+              "course_name": "Visualisation des mégadonnées",
+              "course_name_original": "大数据可视化",
+              "name_original": "大数据可视化",
+              "content_language": "zh",
+              "count": 4
+            },
+            {
+              "course_id": "C_1707044",
+              "course_name": "Microdiplôme d'ingénieur d'application Blockchain (2020)",
+              "course_name_original": "区块链应用工程师微学位（2020）",
+              "name_original": "区块链应用工程师微学位（2020）",
+              "content_language": "zh",
+              "count": 4
+            },
+            {
+              "course_id": "C_1438353",
+              "course_name": "Théorie des probabilités et statistiques mathématiques",
+              "course_name_original": "概率论与数理统计",
+              "name_original": "概率论与数理统计",
+              "content_language": "zh",
+              "count": 3
+            }
+          ]
+        },
+        "B": {
+          "n_students": 6,
+          "n_exposures": 30,
+          "distinct_exposed_courses": 10,
+          "exposed_language": {
+            "zh": {
+              "exposures": 30,
+              "share": 1.0
+            }
+          },
+          "exposed_n_fields": 1,
+          "exposed_discipline_entropy": 0.0,
+          "served_users": 6,
+          "ild_at_10": 0.055,
+          "novelty_at_10": 12.0003,
+          "distinct_recommended_courses": 10,
+          "coverage_rankable": 0.0013,
+          "coverage_eligible_rankable": 0.0231,
+          "status": "ok",
+          "label": null,
+          "reason": null,
+          "recommended_discipline_entropy": 0.0,
+          "top_courses": [
+            {
+              "course_id": "C_1731918",
+              "course_name": "Accéder à la technologie et aux applications de base de données",
+              "course_name_original": "Access数据库技术及应用",
+              "name_original": "Access数据库技术及应用",
+              "content_language": "zh",
+              "count": 5
+            },
+            {
+              "course_id": "C_1756077",
+              "course_name": "Théorie des probabilités - La science de l'incertitude (édition internationale)",
+              "course_name_original": "概率论——不确定性的科学(国际版)",
+              "name_original": "概率论——不确定性的科学(国际版)",
+              "content_language": "zh",
+              "count": 5
+            },
+            {
+              "course_id": "C_1731884",
+              "course_name": "culture mathématique",
+              "course_name_original": "数学文化",
+              "name_original": "数学文化",
+              "content_language": "zh",
+              "count": 4
+            },
+            {
+              "course_id": "C_1760282",
+              "course_name": "Calcul-1 (printemps 2019)",
+              "course_name_original": "微积分-1（2019春）",
+              "name_original": "微积分-1（2019春）",
+              "content_language": "zh",
+              "count": 4
+            },
+            {
+              "course_id": "C_1722698",
+              "course_name": "algèbre linéaire",
+              "course_name_original": "线性代数",
+              "name_original": "线性代数",
+              "content_language": "zh",
+              "count": 3
+            }
+          ]
+        }
+      },
+      "overall": {
+        "n_real_participants": 12,
+        "n_exposures": 60,
+        "exposed_language": {
+          "zh": {
+            "exposures": 60,
+            "share": 1.0
+          }
+        },
+        "top_courses": [
+          {
+            "course_id": "C_1557390",
+            "course_name": "apprentissage automatique",
+            "course_name_original": "机器学习",
+            "name_original": "机器学习",
+            "content_language": "zh",
+            "count": 5
+          },
+          {
+            "course_id": "C_1628052",
+            "course_name": "Camp de formation sur le système de recommandation",
+            "course_name_original": "推荐系统训练营",
+            "name_original": "推荐系统训练营",
+            "content_language": "zh",
+            "count": 5
+          },
+          {
+            "course_id": "C_1707044",
+            "course_name": "Microdiplôme d'ingénieur d'application Blockchain (2020)",
+            "course_name_original": "区块链应用工程师微学位（2020）",
+            "name_original": "区块链应用工程师微学位（2020）",
+            "content_language": "zh",
+            "count": 5
+          },
+          {
+            "course_id": "C_1722652",
+            "course_name": "algèbre linéaire",
+            "course_name_original": "线性代数",
+            "name_original": "线性代数",
+            "content_language": "zh",
+            "count": 5
+          },
+          {
+            "course_id": "C_1722698",
+            "course_name": "algèbre linéaire",
+            "course_name_original": "线性代数",
+            "name_original": "线性代数",
+            "content_language": "zh",
+            "count": 5
+          }
+        ],
+        "top_courses_note": "Chaque identifiant de cours est accompagné du titre français et du titre original chinois."
+      }
+    },
+    "campaign": {
+      "experiment_version": "exp_campaign_v1",
+      "scope": "comptes réels uniquement (préparés, historiques et démo exclus)",
+      "objectives": {
+        "students": {
+          "min": 20,
+          "max": 30,
+          "current": 12,
+          "status": "insuffisant"
+        },
+        "interactions": {
+          "min": 150,
+          "max": 250,
+          "current": 17,
+          "status": "insuffisant"
+        }
+      },
+      "students_real_current_version": 12,
+      "students_real_total": 12,
+      "students_prepared_current_version": 2,
+      "by_group": {
+        "A": 6,
+        "B": 6
+      },
+      "by_cohort": {
+        "TN": 6,
+        "TA": 6,
+        "non_renseigne": 0
+      },
+      "interactions_total": 17,
+      "interactions_by_type": {
+        "click": 6,
+        "view_time": 3,
+        "completion": 2,
+        "feedback": 6
+      },
+      "matrix": {
+        "real_current_version": {
+          "TN": {
+            "A": 3,
+            "B": 3
+          },
+          "TA": {
+            "A": 3,
+            "B": 3
+          },
+          "non_renseigne": {
+            "A": 0,
+            "B": 0
+          }
+        },
+        "prepared_current_version": {
+          "TN": {
+            "A": 1,
+            "B": 0
+          },
+          "TA": {
+            "A": 0,
+            "B": 1
+          },
+          "non_renseigne": {
+            "A": 0,
+            "B": 0
+          }
+        },
+        "cohort_labels": {
+          "TN": "TN",
+          "TA": "TA",
+          "non_renseigne": "Non renseigné"
+        }
+      }
+    }
+  },
+  "insufficient_scenario": {
+    "students_A": 4,
+    "students_B": 4,
+    "students_with_feedback_A": 4,
+    "students_with_feedback_B": 4,
+    "statistics": {
+      "test": "t-test de Welch (variances inégales)",
+      "metric": "note de satisfaction moyenne par étudiant (1-5)",
+      "statistical_unit": "étudiant (moyenne des notes par étudiant)",
+      "n_a": 4,
+      "n_b": 4,
+      "applicable": true,
+      "sample_limits": {
+        "min_students_per_group_test": 2,
+        "min_students_per_group_conclusion": 5,
+        "recommended_students_per_group": 30,
+        "small_sample": true,
+        "power_note": "Échantillon réduit (< 30 étudiants par groupe) : puissance statistique limitée."
+      },
+      "note": "Analyse exploratoire : échantillon réduit, interprétation prudente requise.",
+      "mean_a": 4.75,
+      "mean_b": 1.25,
+      "difference": 3.5,
+      "t_stat": 9.8995,
+      "p_value": 0.0001,
+      "cohen_d": 7.0,
+      "effect_size": "grand",
+      "ci95_difference": [
+        2.635,
+        4.365
+      ],
+      "significant_95": true,
+      "n_ratings_a": 4,
+      "n_ratings_b": 4
+    },
+    "conclusion": {
+      "statistical_unit": "étudiant (moyenne des notes par étudiant)",
+      "n_students_with_feedback": {
+        "A": 4,
+        "B": 4
+      },
+      "sample_limits": {
+        "min_students_per_group_test": 2,
+        "min_students_per_group_conclusion": 5,
+        "recommended_students_per_group": 30
+      },
+      "winner": null,
+      "label": "Données insuffisantes",
+      "insufficient_data": true,
+      "summary": "Données insuffisantes : il faut au moins 5 étudiants évaluateurs par groupe pour conclure (A : 4, B : 4). Aucune supériorité n'est revendiquée ; les résultats descriptifs ne constituent pas une preuve d'efficacité."
+    }
+  },
+  "checks": [
+    {
+      "name": "Production (copie) : /admin/final-dashboard repond 200",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "Populations separees real / prepared / historical / demo",
+      "ok": true,
+      "detail": {
+        "real": 0,
+        "prepared": 40,
+        "historical": 4,
+        "demo": 2
+      }
+    },
+    {
+      "name": "Production : aucun participant reel (real=0) et A/B non conclu",
+      "ok": true,
+      "detail": "0 participant reel en production"
+    },
+    {
+      "name": "Production : conclusion A/B = Données insuffisantes, aucune superiorite",
+      "ok": true,
+      "detail": "Aucune évaluation n'a encore été collectée. L'expérience A/B ne peut pas encore être conclue."
+    },
+    {
+      "name": "Production : blocs en ligne / diversite / strategie en insuffisance",
+      "ok": true,
+      "detail": "aucune valeur artificielle"
+    },
+    {
+      "name": "Production : comparaison hors ligne disponible",
+      "ok": true,
+      "detail": "7 modeles holdout, 8 modeles ablation"
+    },
+    {
+      "name": "Production : blocs Feature Store / monitoring / derives exposes",
+      "ok": true,
+      "detail": "{'latency': 'insufficient', 'cache_hit_rate': 'insufficient', 'errors': 'insufficient', 'score_distribution': 'insufficient', 'interaction_evolution': 'insufficient', 'quality': 'insufficient', 'data_drift': 'insufficient', 'feature_drift': 'insufficient', 'concept_drift': 'insufficient'}"
+    },
+    {
+      "name": "Securite : /admin/final-dashboard 403 etudiant, 200 admin",
+      "ok": true,
+      "detail": "etudiant=403, admin=200"
+    },
+    {
+      "name": "Populations du scenario : 12 reels, 2 prepares, 1 historique, 1 demo",
+      "ok": true,
+      "detail": {
+        "real": 12,
+        "prepared": 2,
+        "historical": 1,
+        "demo": 1
+      }
+    },
+    {
+      "name": "Comptes prepares/historiques/demo exclus des compteurs A/B reels",
+      "ok": true,
+      "detail": "compteurs par population"
+    },
+    {
+      "name": "Matrice cohorte x groupe (reels) : TN 3/3 et TA 3/3",
+      "ok": true,
+      "detail": {
+        "TN": {
+          "A": 3,
+          "B": 3
+        },
+        "TA": {
+          "A": 3,
+          "B": 3
+        },
+        "non_renseigne": {
+          "A": 0,
+          "B": 0
+        }
+      }
+    },
+    {
+      "name": "Matrice cohorte x groupe (prepares, separes) : TN A=1, TA B=1",
+      "ok": true,
+      "detail": {
+        "TN": {
+          "A": 1,
+          "B": 0
+        },
+        "TA": {
+          "A": 0,
+          "B": 1
+        },
+        "non_renseigne": {
+          "A": 0,
+          "B": 0
+        }
+      }
+    },
+    {
+      "name": "Modele attribue : A=popularity (6), B=hybrid (6), coherence 100%",
+      "ok": true,
+      "detail": {
+        "model_counts": {
+          "hybrid": 6,
+          "popularity": 6
+        },
+        "consistency": {
+          "consistent": 12,
+          "inconsistent": 0,
+          "rate": 100.0
+        }
+      }
+    },
+    {
+      "name": "Strategies : cold-start / warm-start / fold-in calcules par groupe",
+      "ok": true,
+      "detail": {
+        "overall": {
+          "warm_start": 10,
+          "fold_in": 10,
+          "cold_start": 40
+        },
+        "A": 30,
+        "B": {
+          "warm_start": 10,
+          "fold_in": 10,
+          "cold_start": 10
+        }
+      }
+    },
+    {
+      "name": "Strategies reellement utilisees detaillees (popularity/mf_foldin/mf_tfidf/tfidf_themes)",
+      "ok": true,
+      "detail": [
+        "popularity",
+        "mf_foldin",
+        "mf_tfidf",
+        "tfidf_themes"
+      ]
+    },
+    {
+      "name": "Metriques en ligne reelles par groupe : satisfaction et engagement",
+      "ok": true,
+      "detail": {
+        "A": {
+          "students": 6,
+          "feedback": 8,
+          "rating": 4.5,
+          "recs": 30
+        },
+        "B": {
+          "students": 6,
+          "feedback": 6,
+          "rating": 2.33,
+          "recs": 30
+        }
+      }
+    },
+    {
+      "name": "Equite TN/TA par groupe : compteurs et notes moyennes reels",
+      "ok": true,
+      "detail": {
+        "TN_A": {
+          "n_students": 3,
+          "n_ratings": 5,
+          "n_students_with_feedback": 3,
+          "interactions": 0,
+          "avg_rating": 4.2
+        },
+        "TN_B": {
+          "n_students": 3,
+          "n_ratings": 3,
+          "n_students_with_feedback": 3,
+          "interactions": 9,
+          "avg_rating": 2.33
+        },
+        "TA_A": {
+          "n_students": 3,
+          "n_ratings": 3,
+          "n_students_with_feedback": 3,
+          "interactions": 0,
+          "avg_rating": 5.0
+        }
+      }
+    },
+    {
+      "name": "Diversite et exposition linguistique par groupe (zh, ILD, couverture)",
+      "ok": true,
+      "detail": {
+        "A": {
+          "exposures": 30,
+          "lang": {
+            "zh": {
+              "exposures": 30,
+              "share": 1.0
+            }
+          },
+          "ild": 0.6765,
+          "coverage": 0.0405
+        },
+        "B": {
+          "exposures": 30,
+          "lang": {
+            "zh": {
+              "exposures": 30,
+              "share": 1.0
+            }
+          },
+          "ild": 0.055
+        }
+      }
+    },
+    {
+      "name": "Titres FR + titres originaux affiches a cote des identifiants de cours",
+      "ok": true,
+      "detail": "5 cours du top A verifies"
+    },
+    {
+      "name": "Comparaison hors ligne exposee (holdout + ablation)",
+      "ok": true,
+      "detail": "7 holdout, 8 ablation"
+    },
+    {
+      "name": "Feature Store / monitoring / derives exposes dans le dashboard final",
+      "ok": true,
+      "detail": {
+        "latency": "partial",
+        "cache_hit_rate": "ok",
+        "errors": "insufficient",
+        "score_distribution": "insufficient",
+        "interaction_evolution": "ok",
+        "quality": "ok",
+        "data_drift": "ok",
+        "feature_drift": "insufficient",
+        "concept_drift": "insufficient"
+      }
+    },
+    {
+      "name": "Avancement de campagne : objectifs et interactions reelles",
+      "ok": true,
+      "detail": {
+        "students_obj": {
+          "min": 20,
+          "max": 30,
+          "current": 12,
+          "status": "insuffisant"
+        },
+        "interactions_total": 17,
+        "interactions_by_type": {
+          "click": 6,
+          "view_time": 3,
+          "completion": 2,
+          "feedback": 6
+        }
+      }
+    },
+    {
+      "name": "A/B : unite statistique = etudiant (6 vs 6, pas 8 vs 6 evaluations)",
+      "ok": true,
+      "detail": {
+        "n_a": 6,
+        "n_b": 6,
+        "n_ratings_a": 8,
+        "n_ratings_b": 6,
+        "mean_a": 4.667,
+        "mean_b": 2.333
+      }
+    },
+    {
+      "name": "A/B : moyenne brute (evaluations) differente de la moyenne etudiant",
+      "ok": true,
+      "detail": "moyenne evaluations A=4.5 vs moyenne etudiant A=4.667"
+    },
+    {
+      "name": "A/B : test de Welch, d de Cohen, IC 95 % conformes au calcul independant",
+      "ok": true,
+      "detail": {
+        "t": 7.8262,
+        "expected_t": 7.8262,
+        "p": 0.0,
+        "expected_p": 0.0,
+        "d": 4.518,
+        "effect_size": "grand",
+        "ci95": [
+          1.669,
+          2.998
+        ]
+      }
+    },
+    {
+      "name": "A/B : limites de taille d'echantillon explicites (test/conclusion/30)",
+      "ok": true,
+      "detail": {
+        "limits": {
+          "min_students_per_group_test": 2,
+          "min_students_per_group_conclusion": 5,
+          "recommended_students_per_group": 30
+        },
+        "small_sample": true
+      }
+    },
+    {
+      "name": "A/B : conclusion encadree (A superieur, significatif, prudence echantillon)",
+      "ok": true,
+      "detail": "Sur les participants réels (unité statistique : étudiant), le groupe A (Popularité (témoin)) obtient une note moyenne étudiante supérieure à celle du groupe B (Hybride (MF + Contenu TF-IDF)) : 4.667/5 contre 2.333/5 (A vs B), différence de 2.333 point, IC 95 % [1.669 ; 2.998], t de Welch = 7.8262, p = 0.0, d de Cohen = 4.518 (grand). Différence statistiquement significative au seuil 0,05. Prudence : échantillon réduit (6 et 6 étudiants évaluateurs, moins de 30 par groupe recommandés pour une puissance suffisante)."
+    },
+    {
+      "name": "Echantillon insuffisant (4 vs 4) : test calcule mais conclusion refusee",
+      "ok": true,
+      "detail": "Données insuffisantes : il faut au moins 5 étudiants évaluateurs par groupe pour conclure (A : 4, B : 4). Aucune supériorité n'est revendiquée ; les résultats descriptifs ne constituent pas une preuve d'efficacité."
+    },
+    {
+      "name": "/admin/students expose account_type, activated_at, must_change_password",
+      "ok": true,
+      "detail": {
+        "P8_PREP_1": {
+          "account_type": "prepared",
+          "activated_at": null,
+          "must_change_password": true
+        },
+        "P8_HIST_1": {
+          "account_type": "historical",
+          "activated_at": null,
+          "must_change_password": false
+        },
+        "P8_DEMO_1": {
+          "account_type": "demo",
+          "activated_at": null,
+          "must_change_password": false
+        },
+        "P8_A_0": {
+          "account_type": "real",
+          "activated_at": "2026-12-22 19:33:28",
+          "must_change_password": false
+        }
+      }
+    },
+    {
+      "name": "/admin/ab-test expose unite etudiant, limites et conclusion coherente",
+      "ok": true,
+      "detail": {
+        "unit": "étudiant (moyenne des notes par étudiant)",
+        "n_a": 6,
+        "n_b": 6,
+        "winner": "A"
+      }
+    },
+    {
+      "name": "Base de production inchangee (SHA-256 identique avant/apres)",
+      "ok": true,
+      "detail": "SHA-256 c800047e1737d3dc..."
+    }
+  ],
+  "summary": {
+    "total": 31,
+    "passed": 31,
+    "failed": 0,
+    "prod_db_sha256_before": "c800047e1737d3dc1d9235c1785ca186c0017cb2fd0fd53f031410921e430e57",
+    "prod_db_sha256_after": "c800047e1737d3dc1d9235c1785ca186c0017cb2fd0fd53f031410921e430e57",
+    "isolated_dir": "C:\\Users\\Ahmed\\AppData\\Local\\Temp\\phase8_dashboard_0hagl3pc"
+  }
+}

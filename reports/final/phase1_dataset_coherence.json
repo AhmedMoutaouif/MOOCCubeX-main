@@ -1,0 +1,147 @@
+{
+  "note": "Statistiques calculees directement depuis les fichiers (lecture seule). La sparsite est basee sur les couples (user, item) UNIQUES.",
+  "stages": {
+    "raw_combined": {
+      "exists": true,
+      "n_interactions": 11807090,
+      "n_users": 3330294,
+      "n_courses": 4701,
+      "n_unique_user_item_pairs": 11807090,
+      "n_duplicate_rows": 0,
+      "n_cells": 15655712094,
+      "density_unique_pairs": 0.00075417138,
+      "sparsity_unique_pairs": 0.99924582862,
+      "avg_interactions_per_user": 3.5454,
+      "avg_interactions_per_course": 2511.6124,
+      "description": "Fusion brute user/course (avant validation)",
+      "file": "data\\processed\\user-course-enrollments.csv"
+    },
+    "validated": {
+      "exists": true,
+      "n_interactions": 11523119,
+      "n_users": 3211048,
+      "n_courses": 3781,
+      "n_unique_user_item_pairs": 11523119,
+      "n_duplicate_rows": 0,
+      "n_cells": 12140972488,
+      "density_unique_pairs": 0.00094911005,
+      "sparsity_unique_pairs": 0.99905088995,
+      "avg_interactions_per_user": 3.5886,
+      "avg_interactions_per_course": 3047.6379,
+      "description": "Apres validation notebook 02",
+      "file": "data\\processed\\enrollments_valid.csv"
+    },
+    "invalid": {
+      "exists": true,
+      "n_interactions": 283971,
+      "n_users": 209558,
+      "n_courses": 920,
+      "n_unique_user_item_pairs": 283971,
+      "n_duplicate_rows": 0,
+      "n_cells": 192793360,
+      "density_unique_pairs": 0.001472929358,
+      "sparsity_unique_pairs": 0.998527070642,
+      "avg_interactions_per_user": 1.3551,
+      "avg_interactions_per_course": 308.6641,
+      "description": "Rejetees par la validation notebook 02",
+      "file": "data\\processed\\enrollments_invalid.csv"
+    },
+    "kcore_filtered": {
+      "exists": true,
+      "n_interactions": 7470021,
+      "n_users": 373320,
+      "n_courses": 3004,
+      "n_unique_user_item_pairs": 7470021,
+      "n_duplicate_rows": 0,
+      "n_cells": 1121453280,
+      "density_unique_pairs": 0.00666101846,
+      "sparsity_unique_pairs": 0.99333898154,
+      "avg_interactions_per_user": 20.0097,
+      "avg_interactions_per_course": 2486.6914,
+      "description": "Apres k-core (>=5 user, >=10 cours) notebook 03",
+      "file": "data\\processed\\enrollments_filtered.csv"
+    },
+    "split_train": {
+      "exists": true,
+      "n_interactions": 6723381,
+      "n_users": 373320,
+      "n_courses": 3003,
+      "n_unique_user_item_pairs": 6723381,
+      "n_duplicate_rows": 0,
+      "n_cells": 1121079960,
+      "density_unique_pairs": 0.005997235915,
+      "sparsity_unique_pairs": 0.994002764085,
+      "avg_interactions_per_user": 18.0097,
+      "avg_interactions_per_course": 2238.8881,
+      "description": "Split temporel - entrainement notebook 04",
+      "file": "data\\processed\\train.csv"
+    },
+    "split_validation": {
+      "exists": true,
+      "n_interactions": 373320,
+      "n_users": 373320,
+      "n_courses": 2894,
+      "n_unique_user_item_pairs": 373320,
+      "n_duplicate_rows": 0,
+      "n_cells": 1080388080,
+      "density_unique_pairs": 0.000345542502,
+      "sparsity_unique_pairs": 0.999654457498,
+      "avg_interactions_per_user": 1.0,
+      "avg_interactions_per_course": 128.9979,
+      "description": "Split temporel - validation notebook 04",
+      "file": "data\\processed\\validation.csv"
+    },
+    "split_test": {
+      "exists": true,
+      "n_interactions": 373320,
+      "n_users": 373320,
+      "n_courses": 2895,
+      "n_unique_user_item_pairs": 373320,
+      "n_duplicate_rows": 0,
+      "n_cells": 1080761400,
+      "density_unique_pairs": 0.000345423143,
+      "sparsity_unique_pairs": 0.999654576857,
+      "avg_interactions_per_user": 1.0,
+      "avg_interactions_per_course": 128.9534,
+      "description": "Split temporel - test notebook 04",
+      "file": "data\\processed\\test.csv"
+    },
+    "interactions": {
+      "exists": true,
+      "n_interactions": 609857,
+      "n_users": 289646,
+      "n_courses": 3080,
+      "n_unique_user_item_pairs": 609857,
+      "n_duplicate_rows": 0,
+      "n_cells": 892109680,
+      "density_unique_pairs": 0.000683612132,
+      "sparsity_unique_pairs": 0.999316387868,
+      "avg_interactions_per_user": 2.1055,
+      "avg_interactions_per_course": 198.0055,
+      "description": "Interactions agregees",
+      "file": "data\\processed\\user-course-interactions.csv"
+    }
+  },
+  "checkpoints": {
+    "mf": {
+      "exists": true,
+      "n_users_mapped": 373320,
+      "n_courses_mapped": 3003
+    },
+    "ncf": {
+      "exists": true,
+      "n_users_mapped": 373320,
+      "n_courses_mapped": 3004
+    },
+    "two_tower": {
+      "exists": true,
+      "n_users_mapped": 373320,
+      "n_courses_mapped": 3003
+    },
+    "two_tower_hybrid": {
+      "exists": true,
+      "n_users_mapped": 373320,
+      "n_courses_mapped": 3003
+    }
+  }
+}

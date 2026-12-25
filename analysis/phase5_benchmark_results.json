@@ -1,0 +1,113 @@
+{
+  "users": {
+    "warm_start": 20,
+    "cold_start": 40,
+    "model_served": "hybrid"
+  },
+  "recommender_only_ms": {
+    "n": 180,
+    "mean_ms": 0.4669,
+    "min_ms": 0.0427,
+    "p50_ms": 0.0441,
+    "p95_ms": 1.6629,
+    "p99_ms": 3.3574,
+    "max_ms": 5.1866
+  },
+  "client_overhead_health_ms": {
+    "n": 50,
+    "mean_ms": 13.6743,
+    "min_ms": 12.107,
+    "p50_ms": 13.2383,
+    "p95_ms": 17.0714,
+    "p99_ms": 18.6028,
+    "max_ms": 18.8161
+  },
+  "api_client_no_cache_ms": {
+    "n": 900,
+    "mean_ms": 46.0859,
+    "min_ms": 36.8423,
+    "p50_ms": 43.2838,
+    "p95_ms": 55.7747,
+    "p99_ms": 121.7123,
+    "max_ms": 432.6264
+  },
+  "api_client_with_cache_ms": {
+    "n": 900,
+    "mean_ms": 46.3006,
+    "min_ms": 38.6406,
+    "p50_ms": 42.7494,
+    "p95_ms": 50.983,
+    "p99_ms": 140.7866,
+    "max_ms": 508.2806
+  },
+  "api_no_cache_ms": {
+    "n": 900,
+    "mean_ms": 32.5157,
+    "min_ms": 26.211,
+    "p50_ms": 30.462,
+    "p95_ms": 37.8087,
+    "p99_ms": 83.2646,
+    "max_ms": 376.281
+  },
+  "api_with_cache_ms": {
+    "n": 900,
+    "mean_ms": 32.5272,
+    "min_ms": 27.276,
+    "p50_ms": 29.888,
+    "p95_ms": 34.2479,
+    "p99_ms": 89.1353,
+    "max_ms": 492.881
+  },
+  "errors_no_cache": {
+    "requests": 900,
+    "server_errors_5xx": 0,
+    "client_errors_4xx": 0,
+    "server_error_rate": 0.0
+  },
+  "errors_with_cache": {
+    "requests": 900,
+    "server_errors_5xx": 0,
+    "client_errors_4xx": 0,
+    "server_error_rate": 0.0
+  },
+  "memory": {
+    "peak_mb": 0.601,
+    "current_mb": 0.005,
+    "note": "tracemalloc sur un lot de recommandations hybrides (mesure Python)."
+  },
+  "cache": {
+    "entries": 60,
+    "hits": 60,
+    "misses": 60,
+    "hit_rate": 0.5,
+    "ttl_seconds": 300.0,
+    "max_entries": 5000,
+    "note": "hit_rate du scenario de stress (miss initiaux puis hits)."
+  },
+  "cache_correctness": {
+    "same_topk": true,
+    "cache_hit_second_call": true
+  },
+  "cache_invalidation": {
+    "entries_before": 1,
+    "entries_after_user_invalidation": 0
+  },
+  "faiss_used_by_served_model": false,
+  "faiss_note": "FAISS n'est PAS utilise par le modele servi (recommender.py utilise des produits matriciels NumPy). FAISS fait l'objet d'une experimentation separee (notebooks 10-12, artefacts models/faiss/).",
+  "faiss_benchmark": [
+    {
+      "Index": "Flat",
+      "P50_ms": "0.08330005221068859",
+      "P95_ms": "0.2413099748082459",
+      "Mean_ms": "0.12108509958488867",
+      "Recall_vs_Flat@K": "1.0"
+    },
+    {
+      "Index": "HNSW",
+      "P50_ms": "0.07579999510198832",
+      "P95_ms": "0.21423000143840898",
+      "Mean_ms": "0.1036915002623573",
+      "Recall_vs_Flat@K": "0.9999"
+    }
+  ]
+}

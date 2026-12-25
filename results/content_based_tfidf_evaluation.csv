@@ -1,0 +1,2 @@
+Model,Evaluated_Users,Precision@10,Recall@10,NDCG@10
+Content-Based TF-IDF,10000,0.008479999999999998,0.0848,0.04796864584401599

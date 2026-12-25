@@ -1,0 +1,95 @@
+{
+  "generated_at": "2026-12-22T23:44:20.597340+00:00",
+  "seed_version": "demo40-v2",
+  "demo_only": true,
+  "not_real_participants": true,
+  "excluded_from_scientific_stats": true,
+  "isolated_database": true,
+  "database": "C:\\Users\\Ahmed\\Desktop\\msi\\S3\\SR & Technologie Blockchaine\\Project\\MOOCCubeX-main\\deployment\\app\\database\\recommendations_demo.db",
+  "source_database": "C:\\Users\\Ahmed\\Desktop\\msi\\S3\\SR & Technologie Blockchaine\\Project\\MOOCCubeX-main\\deployment\\app\\database\\recommendations.db",
+  "source_sha256": "625431564c7c96145f98d6f5e1547832c07c2fe721f7462c19f5235eb82c3e39",
+  "accounts": 40,
+  "cohorts": {
+    "TN": 20,
+    "TA": 20
+  },
+  "groups": {
+    "A": 20,
+    "B": 20
+  },
+  "matrix": {
+    "TN-A": 10,
+    "TN-B": 10,
+    "TA-A": 10,
+    "TA-B": 10
+  },
+  "models": {
+    "popularity": 20,
+    "hybrid": 20
+  },
+  "profiles_thematiques": {
+    "Blockchain & Securite": 4,
+    "Data Science & Analyse": 4,
+    "Deep Learning": 4,
+    "Economie numerique & Management": 4,
+    "IA & Machine Learning": 4,
+    "Mathematiques & Statistiques": 4,
+    "NLP & Langues": 4,
+    "Python & Genie logiciel": 4,
+    "Systemes de recommandation": 4,
+    "Technologies educatives": 4
+  },
+  "engagement_distribution": {
+    "low": 8,
+    "medium": 20,
+    "high": 12
+  },
+  "account_type": "demo",
+  "activation_period": {
+    "start": "2026-12-12 22:29:00",
+    "end": "2026-12-20 08:00:00"
+  },
+  "database_counts": {
+    "counts": {
+      "users": 45,
+      "students": 44,
+      "student_themes": 124,
+      "ab_assignments": 44,
+      "recommendations": 1100,
+      "feedback": 98,
+      "events": 1585,
+      "feature_store": 108
+    },
+    "accounts_by_type": {
+      "demo": 40,
+      "historical": 4
+    },
+    "events_by_type_all": {
+      "click": 179,
+      "completion": 127,
+      "feedback": 96,
+      "recommendation_exposure": 1005,
+      "view_time": 178
+    },
+    "demo_events_by_type": {
+      "click": 172,
+      "completion": 124,
+      "feedback": 96,
+      "recommendation_exposure": 800,
+      "view_time": 172
+    },
+    "demo_ab_models": {
+      "A_popularity": 20,
+      "B_hybrid": 20
+    },
+    "demo_matrix": {
+      "TA-A": 10,
+      "TA-B": 10,
+      "TN-A": 10,
+      "TN-B": 10
+    }
+  },
+  "credentials_file": "C:\\Users\\Ahmed\\Desktop\\msi\\S3\\SR & Technologie Blockchaine\\Project\\MOOCCubeX-main\\data\\demo\\accounts_demo_40.xlsx",
+  "password_policy": "Mot de passe demo identique pour les 40 comptes, present uniquement dans l'Excel confidentiel local.",
+  "note": "Donnees de DEMONSTRATION simulees dans une base isolee. Recommandations produites par le moteur reel ; comportements simules selon une regle identique pour A et B (aucun favoritisme). Jamais presentees comme observations de vrais participants."
+}

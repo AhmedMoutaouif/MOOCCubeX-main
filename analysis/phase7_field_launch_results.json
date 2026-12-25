@@ -1,0 +1,62 @@
+{
+  "isolated_db": "_phase7_isolated.db",
+  "balance_TN": {
+    "students": 40,
+    "groups": {
+      "A": 20,
+      "B": 20
+    },
+    "balanced": true
+  },
+  "balance_TA": {
+    "students": 40,
+    "groups": {
+      "A": 20,
+      "B": 20
+    },
+    "balanced": true
+  },
+  "idempotence": {
+    "group_1": "B",
+    "group_2": "B",
+    "same": true
+  },
+  "demo_exclusion": {
+    "real_TA_groups": {
+      "A": 30,
+      "B": 30
+    },
+    "real_total": 60,
+    "real_balanced": true,
+    "demos_forced_to_A": 10,
+    "note": "10 comptes demo TA forces en A ne faussent pas la repartition REELLE (restee equilibree) : sans exclusion, les 10 nouveaux reels TA seraient tous tombes en B (25 A / 35 B)."
+  },
+  "legacy_preserved": {
+    "returned_group": "B",
+    "returned_version": "legacy_v1",
+    "legacy_rows_before": 1,
+    "legacy_rows_after": 1,
+    "unchanged": true
+  },
+  "deterministic_tiebreak": {
+    "assigned_group": "A",
+    "expected_by_hash": "A",
+    "matches": true
+  },
+  "model_consistency": {
+    "all_consistent": true
+  },
+  "experiment_progress_endpoint": {
+    "status_code": 200,
+    "by_group": {
+      "A": 51,
+      "B": 50
+    },
+    "by_cohort": {
+      "TN": 40,
+      "TA": 60,
+      "non_renseigne": 1
+    },
+    "students_total": 101
+  }
+}
