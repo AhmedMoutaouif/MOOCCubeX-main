@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: mooccubex-demo
+    runtime: python
+    plan: free
+    branch: main
+    buildCommand: pip install -r deployment/requirements-demo.txt
+    startCommand: cd deployment && bash start-demo.sh
+    healthCheckPath: /_stcore/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.10"
+      - key: MOOCCUBEX_CATALOG_ONLY
+        value: "1"
+      - key: MOOCCUBEX_DB_PATH
+        value: /tmp/mooccubex-demo.db
+      - key: MOOCCUBEX_ADMIN_PASSWORD
+        generateValue: true
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"

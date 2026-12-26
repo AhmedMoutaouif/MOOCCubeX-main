@@ -3,7 +3,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import torch
+import os
 from scipy.sparse import load_npz
 
 from app.services import pedagogy
@@ -100,6 +100,25 @@ class RecommenderService:
 
     def __init__(self):
 
+        if os.getenv("MOOCCUBEX_CATALOG_ONLY") == "1":
+            with np.load(BASE_DIR / "deployment/catalog.npz") as catalog:
+                self.idx_to_course = dict(enumerate(catalog["courses"].tolist()))
+                self.course_to_idx = {c: i for i, c in self.idx_to_course.items()}
+                vectors = catalog["embeddings"]
+                self.course_embeddings = vectors / (np.linalg.norm(vectors, axis=1, keepdims=True) + 1e-9)
+                self.course_bias = catalog["bias"].reshape(-1)
+                self.popular_ranking = catalog["ranking"].tolist()
+                self.popularity_scores = dict(zip(self.popular_ranking, catalog["popularity"].tolist()))
+            self.user_to_idx = {}
+            self.known_users = set()
+            self.user_history = {}
+        else:
+            self._load_training_data()
+        self._load_catalog()
+
+    def _load_training_data(self):
+        import torch
+
         self.device = torch.device("cpu")
 
         print("Loading Matrix Factorization model...")
@@ -168,6 +187,7 @@ class RecommenderService:
 
         self.popular_ranking = list(popularity.index)
 
+    def _load_catalog(self):
         print("Loading course metadata...")
 
         metadata = pd.read_csv(METADATA_PATH)

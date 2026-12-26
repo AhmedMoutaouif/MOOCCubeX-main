@@ -24,6 +24,9 @@ st.set_page_config(
 # un deploiement sur un autre appareil / une autre topologie reseau.
 API_URL = os.getenv("MOOCCUBEX_API_URL", "http://127.0.0.1:8000")
 
+if os.getenv("MOOCCUBEX_CATALOG_ONLY") == "1":
+    st.info("Démo publique · Les comptes et les préférences peuvent être effacés au redémarrage. Utilisez un pseudonyme et un mot de passe unique pour cette démo.")
+
 MODEL_LABELS = {
     "hybrid": "Hybride (MF + Contenu TF-IDF)",
     "personalized": "Personnalisé (Matrix Factorization)",
