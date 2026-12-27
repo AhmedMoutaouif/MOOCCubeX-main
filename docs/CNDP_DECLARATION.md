@@ -1,5 +1,7 @@
 # Déclaration CNDP — étapes et checklist (loi 09-08)
 
+Révision du 27 décembre. Recenser séparément les flux du corpus public et les transferts de données personnelles via Render et Supabase. Consigner régions de stockage, sauvegardes, accès de support, sous-traitants, finalités des quiz et durées. Vérifier la nécessité des champs nom, prénom et courriel, les modalités de retrait et le traitement des sauvegardes. Faire vérifier les formalités par l’établissement auprès de la [CNDP](https://www.cndp.ma/).
+
 Document opérationnel d'aide à la mise en conformité pour l'expérimentation
 **MOOCCubeX — cohortes TN / TA**.
 
@@ -26,7 +28,7 @@ Décrire le traitement dans un registre interne :
   cohorte, thèmes, interactions (expositions, clics, temps de visionnage,
   complétions, évaluations), affectation A/B, journaux techniques.
 - **Personnes concernées** : étudiants participants (comptes réels activés).
-- **Destinataires** : équipe de recherche habilitée, hébergement local.
+- **Destinataires** : équipe habilitée et prestataires documentés.
 - **Transferts** : dataset MOOCCubeX d'origine chinoise ; vérifier et déclarer
   le cas échéant tout transfert hors Maroc.
 - **Durées de conservation** : voir la section 6 de
@@ -37,7 +39,7 @@ Décrire le traitement dans un registre interne :
 
 ## 3. Vérifier les transferts internationaux
 
-- Les données des participants sont hébergées localement.
+- Les données en ligne sont conservées sur Supabase. SQLite concerne le poste local.
 - Le dataset MOOCCubeX provient de Chine : documenter l'origine, la base
   juridique du transfert et les garanties prévues par la CNDP.
 

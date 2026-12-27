@@ -97,6 +97,8 @@ def refresh_user_features(version=1):
     conn = get_connection()
 
     try:
+        quiz = {r["user_id"]:r for r in conn.execute(
+            "SELECT user_id,COUNT(*) AS n,AVG(score) AS average FROM quiz_attempts GROUP BY user_id")}
         rows = conn.execute(
             """
             SELECT
@@ -154,6 +156,9 @@ def refresh_user_features(version=1):
             "last_activity": float(row["last_activity"] or 0.0),
         }
 
+        if row["user_id"] in quiz:
+            scores=quiz[row["user_id"]]
+            features.update(quiz_count=scores["n"],quiz_mean=scores["average"])
         upsert_features(USER_ENTITY, row["user_id"], features, version=version)
         updated += 1
 
@@ -340,6 +345,16 @@ def refresh_all(note=""):
             """,
             (version, users_updated, courses_updated, note)
         )
+        conn.execute("DELETE FROM recent_sequence")
+        conn.execute("""INSERT INTO recent_sequence(user_id,pos,course_id,event_type,version)
+            SELECT user_id,pos,course_id,event_type,? FROM (
+                SELECT e.user_id,e.course_id,e.event_type,
+                       ROW_NUMBER() OVER (PARTITION BY e.user_id ORDER BY e.created_at DESC,e.id DESC) AS pos
+                FROM events e JOIN users u ON u.user_id=e.user_id
+                JOIN students s ON s.user_id=e.user_id
+                WHERE u.is_demo=0 AND s.consent=1 AND e.course_id IS NOT NULL
+                AND e.event_type IN ('click','feedback','completion','view_time')
+            ) AS ordered WHERE pos<=20""",(version,))
         snapshots_recorded = _record_feature_snapshots(conn, version)
         conn.commit()
 

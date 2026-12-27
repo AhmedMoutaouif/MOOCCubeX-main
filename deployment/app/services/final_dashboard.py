@@ -1422,21 +1422,9 @@ def compute_final_dashboard(recommender):
         except Exception as exc:
             registry = {"error": str(exc)}
 
-        if ETL_REPORT_PATH.exists():
-            try:
-                etl_report = json.loads(ETL_REPORT_PATH.read_text(encoding="utf-8"))
-                etl_status = {
-                    "status": "ok",
-                    "run_at": etl_report.get("run_at"),
-                    "extracted": etl_report.get("extracted"),
-                    "loaded": etl_report.get("loaded"),
-                    "rejected": etl_report.get("rejected"),
-                    "by_event_type": etl_report.get("by_event_type")
-                }
-            except Exception as exc:
-                etl_status = {"status": "erreur_lecture", "detail": str(exc)}
-        else:
-            etl_status = {"status": "jamais_execute"}
+        from app.learning import last_run
+        etl_status = last_run("etl",conn)
+        training_status = last_run("candidate",conn)
 
         feature_store_monitoring = {
             "status": overall_status,
@@ -1445,7 +1433,7 @@ def compute_final_dashboard(recommender):
             "blocks_status": blocks_status,
             "feature_store": feature_store,
             "model_registry": registry,
-            "etl_status": etl_status,
+            "etl_status": etl_status, "training_status": training_status,
             "monitoring": monitoring,
             "quality": quality,
             "drift": drift

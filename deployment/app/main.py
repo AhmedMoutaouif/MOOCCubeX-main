@@ -289,6 +289,7 @@ def _maybe_auto_refresh_feature_store():
 # =====================================================
 
 init_db()
+from app.learning import router as learning_router
 
 # Initialisation du Feature Store : garantit qu'au moins une version existe
 # dans `feature_versions` (corrige le probleme de registre vide au demarrage).
@@ -312,6 +313,7 @@ app = FastAPI(
     version="1.3.0"
 )
 
+app.include_router(learning_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ALLOWED_ORIGINS,
@@ -1119,6 +1121,8 @@ def submit_feedback(
                 rating = excluded.rating,
                 comment = excluded.comment,
                 created_at = CURRENT_TIMESTAMP
+            WHERE feedback.rating <> excluded.rating
+               OR COALESCE(feedback.comment,'') <> COALESCE(excluded.comment,'')
             """,
             (
                 feedback.user_id,
@@ -1128,6 +1132,10 @@ def submit_feedback(
             )
         )
 
+        if not cursor.rowcount:
+            conn.rollback()
+            return {"message": "Évaluation inchangée", "user_id": feedback.user_id,
+                    "course_id": feedback.course_id, "rating": feedback.rating}
         conn.commit()
 
         # Invalidation du cache Top-K : le profil de l'etudiant a change.
@@ -1183,6 +1191,10 @@ def log_user_event(
             detail="Type d'événement implicite non autorisé."
         )
 
+    if not event.course_id:
+        raise HTTPException(422, "Cours obligatoire")
+    if event.event_type == "view_time" and (not event.value or not 0 < event.value <= 3600):
+        raise HTTPException(422, "Durée invalide")
     assignment = get_user_assignment(event.user_id)
 
     # Un clic ou une durée de consultation n'est JAMAIS une satisfaction :
@@ -2026,24 +2038,9 @@ def get_monitoring(current_user: dict = Depends(require_admin)):
     stats["insufficient_label"] = INSUFFICIENT_LABEL
 
     # Statut REEL du dernier ETL (rapport produit par pipelines/etl_interactions.py)
-    if ETL_REPORT_PATH.exists():
-        try:
-            report = json.loads(ETL_REPORT_PATH.read_text(encoding="utf-8"))
-            stats["etl_status"] = {
-                "status": "ok",
-                "run_at": report.get("run_at"),
-                "extracted": report.get("extracted"),
-                "loaded": report.get("loaded"),
-                "rejected": report.get("rejected"),
-                "by_event_type": report.get("by_event_type"),
-            }
-        except Exception as exc:
-            stats["etl_status"] = {
-                "status": "erreur_lecture",
-                "detail": str(exc),
-            }
-    else:
-        stats["etl_status"] = {"status": "jamais_execute"}
+    from app.learning import last_run
+    stats["etl_status"] = last_run("etl")
+    stats["training_status"] = last_run("candidate")
 
     # Statut REEL du registre de modeles (dernier reentrainement / version active)
     try:
@@ -2079,6 +2076,7 @@ def get_monitoring(current_user: dict = Depends(require_admin)):
     except Exception as exc:
         stats["feature_store"] = {"error": str(exc)}
 
+
     return stats
 
 
@@ -2098,6 +2096,9 @@ def activate_model_version(
     current_user: dict = Depends(require_admin)
 ):
 
+    if os.getenv("MOOCCUBEX_CATALOG_ONLY") == "1":
+        raise HTTPException(409, "Catalogue compact : sélectionner la version approuvée au déploiement.")
+
     try:
         entry = model_registry.activate(version)
     except (ValueError, FileNotFoundError) as exc:
@@ -2111,6 +2112,9 @@ def activate_model_version(
 
 @app.post("/admin/models/rollback")
 def rollback_model_version(current_user: dict = Depends(require_admin)):
+
+    if os.getenv("MOOCCUBEX_CATALOG_ONLY") == "1":
+        raise HTTPException(409, "Catalogue compact : sélectionner la version approuvée au déploiement.")
 
     try:
         entry = model_registry.rollback()
@@ -2163,6 +2167,8 @@ def get_student_history(
 
     def _enrich(item):
         enriched = dict(item)
+        about = recommender.metadata.get(item["course_id"], {}).get("about")
+        enriched["about"] = about[:1600] if isinstance(about, str) else ""
         enriched["course_name"] = course_display_name(item["course_id"])
         enriched["course_name_original"] = course_original_name(
             item["course_id"]
@@ -2248,6 +2254,10 @@ def delete_student_history(
         )
 
         deleted_events = cursor.rowcount
+        cursor.execute("DELETE FROM interactions_clean WHERE user_id=?", (user_id,))
+        cursor.execute("DELETE FROM recent_sequence WHERE user_id=?", (user_id,))
+        cursor.execute("DELETE FROM quiz_attempts WHERE user_id=?", (user_id,))
+        cursor.execute("DELETE FROM course_completions WHERE user_id=?", (user_id,))
 
         conn.commit()
 

@@ -30,13 +30,18 @@ Usage :
     python pipelines/retrain.py --bootstrap              # enregistre la prod comme v1
     python pipelines/retrain.py --dry-run                # montre les comptes a integrer (aucune ecriture)
     python pipelines/retrain.py --epochs 1               # cree une nouvelle version
-    python pipelines/retrain.py --epochs 1 --activate    # cree ET active
+    python pipelines/retrain.py --epochs 1    # candidat à examiner
     python pipelines/retrain.py --activate v2            # met v2 en production
     python pipelines/retrain.py --rollback               # revient a la version precedente
     python pipelines/retrain.py --list                   # liste les versions
 """
 
 import argparse
+import json
+import os
+import time
+from datetime import datetime, timezone
+import numpy as np
 import sys
 from pathlib import Path
 
@@ -106,7 +111,9 @@ def ensure_required_tables():
         names = {
             row[0]
             for row in conn.execute(
-                "SELECT name FROM sqlite_master WHERE type = 'table'"
+                ("SELECT table_name FROM information_schema.tables WHERE table_schema=current_schema()"
+                 if "MOOCCUBEX_DATABASE_URL" in os.environ else
+                 "SELECT name FROM sqlite_master WHERE type = 'table'")
             )
         }
 
@@ -146,7 +153,7 @@ def collect_new_user_ids(user_to_idx):
             JOIN users u ON u.user_id = ic.user_id
             LEFT JOIN students s ON s.user_id = ic.user_id
             WHERE u.is_demo = 0
-              AND (s.account_type IS NULL OR s.account_type != 'prepared')
+              AND s.account_type='real' AND s.consent=1
             """
         ).fetchall()
 
@@ -235,8 +242,14 @@ def collect_positives(user_to_idx, course_to_idx, sample_rows):
         placeholders = ",".join("?" for _ in POSITIVE_EVENT_TYPES)
         rows = conn.execute(
             f"""
-            SELECT user_id, course_id FROM interactions_clean
-            WHERE event_type IN ({placeholders})
+            SELECT DISTINCT ic.user_id, ic.course_id FROM interactions_clean ic
+            JOIN students s ON s.user_id=ic.user_id
+            JOIN users u ON u.user_id=ic.user_id
+            LEFT JOIN feedback f ON f.user_id=ic.user_id AND f.course_id=ic.course_id
+            WHERE ic.event_type IN ({placeholders}) AND s.account_type='real'
+              AND s.consent=1 AND u.is_demo=0 AND (f.rating IS NULL OR f.rating>=3)
+              AND (ic.event_type='completion' OR (ic.event_type='feedback' AND f.rating>=4)
+                   OR (ic.event_type='view_time' AND ic.value>=60))
             """,
             POSITIVE_EVENT_TYPES,
         ).fetchall()
@@ -265,6 +278,11 @@ def finetune(positives, num_users, num_courses, dim, state_dict, epochs):
 
     pos = torch.tensor(positives, dtype=torch.long)
 
+    known = {}
+    for uid,cid in positives:
+        known.setdefault(uid,set()).add(cid)
+    if any(len(items)>=num_courses for items in known.values()):
+        raise ValueError("Aucun négatif disponible pour un des profils")
     last_loss = None
 
     for _ in range(epochs):
@@ -275,6 +293,9 @@ def finetune(positives, num_users, num_courses, dim, state_dict, epochs):
             courses = batch[:, 1]
             negatives = torch.randint(0, num_courses, (len(users),))
 
+            for i,uid in enumerate(users.tolist()):
+                while int(negatives[i]) in known[uid]:
+                    negatives[i] = torch.randint(num_courses,())
             pos_scores = model(users, courses)
             neg_scores = model(users, negatives)
 
@@ -303,7 +324,32 @@ def save_checkpoint(model, checkpoint, out_path):
     return out_path
 
 
+def validate_catalog(weights, courses, validation, train):
+    """Score du profil moyen sur validation publique, sans données TN/TA."""
+    mapping = {c:i for i,c in enumerate(courses)}
+    vectors = F.normalize(weights["course_embedding.weight"].detach().cpu(),dim=1)
+    bias = weights["course_bias.weight"].detach().cpu().flatten()
+    profiles, targets, excludes = [],[],[]
+    for uid,cid in validation[["user_id","course_id"]].itertuples(index=False,name=None):
+        seen = [mapping[c] for c in train.get(uid,()) if c in mapping]
+        if seen and cid in mapping and mapping[cid] not in seen:
+            profiles.append(vectors[seen].mean(0))
+            targets.append(mapping[cid])
+            excludes.append(seen)
+    if not profiles:
+        raise ValueError("Validation sans profil exploitable")
+    scores = F.normalize(torch.stack(profiles),dim=1) @ vectors.T + bias
+    if not torch.isfinite(scores).all():
+        raise ValueError("Scores non finis")
+    for i,seen in enumerate(excludes):
+        scores[i,seen] = -torch.inf
+    ranking = scores.topk(min(10,len(courses))).indices
+    gains = (ranking==torch.tensor(targets)[:,None]).float()
+    return float((gains/torch.log2(torch.arange(ranking.shape[1])+2)).sum(1).mean())
+
+
 def cmd_retrain(args):
+    started = time.perf_counter()
     ensure_required_tables()
 
     checkpoint = load_production_checkpoint()
@@ -320,10 +366,7 @@ def cmd_retrain(args):
     new_ids = collect_new_user_ids(user_to_idx)
     print(f"Nouveaux comptes a integrer au mapping : {len(new_ids)}")
 
-    if new_ids:
-        apercu = ", ".join(new_ids[:5])
-        suffixe = " ..." if len(new_ids) > 5 else ""
-        print(f"  Exemples : {apercu}{suffixe}")
+
 
     if args.dry_run:
         print(
@@ -354,6 +397,12 @@ def cmd_retrain(args):
 
     print(f"Positifs retenus : {len(positives)}")
 
+    validation = pd.read_csv(TRAIN_PATH.with_name("validation.csv")).sample(frac=1,random_state=42).head(512)
+    parts = [chunk[chunk.user_id.isin(validation.user_id)] for chunk in
+             pd.read_csv(TRAIN_PATH,usecols=["user_id","course_id"],chunksize=150000)]
+    histories = pd.concat(parts).groupby("user_id").course_id.apply(list).to_dict()
+    ordered = sorted(course_to_idx,key=course_to_idx.get)
+    prior = validate_catalog(state_dict,ordered,validation,histories)
     model, last_loss = finetune(
         positives,
         len(new_user_to_idx),
@@ -363,9 +412,12 @@ def cmd_retrain(args):
         args.epochs,
     )
 
+    current = validate_catalog(model.state_dict(),ordered,validation,histories)
     save_checkpoint(model, checkpoint, TMP_CHECKPOINT)
 
     metrics = {
+        "validation_ndcg10_before":prior, "validation_ndcg10_after":current,
+        "duration_seconds":round(time.perf_counter()-started,3),
         "positives": len(positives),
         "epochs": args.epochs,
         "final_train_loss": (round(last_loss, 6) if last_loss is not None else None),
@@ -388,14 +440,24 @@ def cmd_retrain(args):
 
     print(f"Nouvelle version enregistree : {entry['version']} | metriques : {metrics}")
 
-    if args.activate:
-        registry.activate(entry["version"])
-        print(f"Version active : {entry['version']}")
-    else:
-        print(
-            "Version NON activee (production inchangee). "
-            f"Activer avec : python pipelines/retrain.py --activate {entry['version']}"
-        )
+    status = dict(metrics,version=entry["version"],run_at=datetime.now(timezone.utc).isoformat(),
+                  status="review" if current>=prior else "degraded")
+    conn=get_connection()
+    try:
+        conn.execute("INSERT INTO pipeline_runs(kind,report) VALUES (?,?)",("candidate",json.dumps(status)))
+        conn.commit()
+    finally:
+        conn.close()
+    if current >= prior:
+        with np.load(ROOT/"deployment/catalog.npz") as base:
+            if set(base["courses"])!=set(ordered):
+                raise ValueError("Catalogue incompatible")
+            order=[course_to_idx[c] for c in base["courses"]]
+            np.savez_compressed((ROOT/entry["path"]).with_suffix(".npz"),
+                courses=base["courses"],ranking=base["ranking"],popularity=base["popularity"],
+                embeddings=model.course_embedding.weight.detach().cpu().numpy()[order],
+                bias=model.course_bias.weight.detach().cpu().numpy()[order])
+    print("Candidat hors ligne",status["status"],"aucune activation automatique.")
 
 
 def cmd_bootstrap():
@@ -416,7 +478,7 @@ def main():
     parser = argparse.ArgumentParser(description="Reentrainement versionne MF")
     parser.add_argument("--epochs", type=int, default=DEFAULT_EPOCHS)
     parser.add_argument("--sample", type=int, default=DEFAULT_SAMPLE)
-    parser.add_argument("--activate", action="store_true",
+    parser.add_argument("--activate", metavar="VERSION",
                         help="Activer la nouvelle version apres enregistrement")
     parser.add_argument("--dry-run", action="store_true",
                         help="Afficher les comptes a integrer sans rien modifier")
@@ -426,7 +488,12 @@ def main():
 
     args = parser.parse_args()
 
-    if args.bootstrap:
+    if args.activate:
+        entry=next((v for v in registry.list_versions()["versions"] if v["version"]==args.activate),None)
+        if not entry or not (ROOT/entry["path"]).with_suffix(".npz").exists():
+            raise SystemExit("Aucun candidat validé pour cette version.")
+        registry.activate(args.activate)
+    elif args.bootstrap:
         cmd_bootstrap()
     elif args.rollback:
         entry = registry.rollback()

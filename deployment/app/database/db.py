@@ -329,6 +329,10 @@ def init_db():
 
     conn.commit()
 
+    from app.learning import migrate
+    migrate(cursor)
+    conn.commit()
+
     # Migration : ajout de la colonne `is_demo` sur les bases anterieures.
     user_columns = {
         row["name"]
@@ -1742,7 +1746,7 @@ def get_real_participant_ids():
             SELECT s.user_id AS user_id
             FROM students s
             JOIN users u ON u.user_id = s.user_id
-            WHERE s.account_type = ?
+            WHERE s.account_type = ? AND s.consent = 1
               AND u.role = 'student'
               AND u.is_demo = 0
             """,
@@ -1812,6 +1816,12 @@ def log_event(
     conn = get_connection()
 
     try:
+        if event_type == "completion":
+            claimed = conn.execute("""INSERT INTO course_completions(user_id,course_id)
+                VALUES (?,?) ON CONFLICT DO NOTHING""", (user_id,course_id))
+            if not claimed.rowcount:
+                conn.rollback()
+                return
         conn.execute(
             """
             INSERT INTO events

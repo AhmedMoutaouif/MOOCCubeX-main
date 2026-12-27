@@ -1,5 +1,15 @@
 # MOOCCubeX — Plateforme de recommandation éducative (M2 SIE, ENS Meknès)
 
+## Révision SIE du 27 décembre 2026
+
+**Commencer par [le guide d’exploitation](docs/EXPLOITATION_SIE.md)** pour Windows et Linux, le mode compact, les variables, les sauvegardes et les tests. La branche de révision est locale. Le service Render existant utilise Supabase ; les commandes SQLite ci-dessous concernent le poste de travail. Ne jamais lancer un scénario simulé avec la variable PostgreSQL de production définie.
+
+Navigateur → Streamlit → FastAPI → PostgreSQL (Render) ou SQLite (local). La révision ajoute un index FAISS HNSW des vecteurs Two-Tower pour les profils hybrides disposant d’un signal positif. Le modèle exact reste accessible. Les captures du rapport sont issues de tests isolés.
+
+[Rapport](reports/final/Rapport_SIE.pdf) · [Soutenance](reports/final/Soutenance_SIE.pptx) · [Questions du jury](reports/final/Jury_et_demo.md) · [Audit](reports/final/AUDIT_SIE.md)
+
+## Repères de la version locale historique
+
 Plateforme de recommandation de cours basée sur le dataset public **MOOCCubeX**
 (Tsinghua / XuetangX), développée pour le mini-projet **Systèmes de
 Recommandation — M2 SIE** (Pr. Abdelaaziz Hessane).
@@ -36,10 +46,10 @@ Recommandation — M2 SIE** (Pr. Abdelaaziz Hessane).
 | Frontend | `deployment/frontend/streamlit_app.py` | Espace étudiant fluide (connexion → thèmes → recommandations → interactions → évaluation → « Mes recommandations ») + dashboard admin à onglets |
 | API REST | `deployment/app/main.py` (FastAPI) | Auth, `/recommend/{user_id}`, `/feedback`, `/events`, `/admin/final-dashboard`, `/admin/mmr-preview`, `/admin/monitoring`, `/admin/models`, effacement |
 | Moteur | `deployment/app/services/recommender.py` | Hybride MF + TF-IDF + MMR, fold-in `STU_`, cold-start par thèmes, explications XAI |
-| Données | `deployment/app/database/recommendations.db` (production) / `recommendations_demo.db` (démo isolée) | SQLite : comptes, thèmes, affectations A/B, recommandations, événements, feedback, Feature Store, registre, archives |
+| Données | `deployment/app/database/recommendations.db` (local) / `recommendations_demo.db` (démo isolée) | SQLite : comptes, thèmes, affectations A/B, recommandations, événements, feedback, Feature Store, registre, archives |
 | Services | `deployment/app/services/experiment.py`, `analytics.py`, `final_dashboard.py`, `feature_store.py`, `model_registry.py`, `pedagogy.py` | A/B (Welch, d de Cohen, IC 95 %), métriques, dérives, monitoring, ETL, filtre pédagogique |
 | Pipelines | `pipelines/etl_interactions.py`, `retrain.py`, `prepare_campaign.py`, `seed_demo_cohort.py` | ETL incrémental, réentraînement/registre, comptes de campagne, seeding démo isolé |
-| Sécurité | `deployment/app/security.py`, `db.py` | PBKDF2 100 000 itérations, sessions Bearer 24 h, rôles admin/étudiant, CORS/XSRF, aucun jeton en URL, effacement complet |
+| Sécurité | `deployment/app/security.py`, `db.py` | PBKDF2 100 000 itérations, sessions Bearer 24 h, rôles admin/étudiant, CORS/XSRF, aucun jeton en URL, effacement de l’historique |
 
 Modèles et artefacts scientifiques conservés : `models/` (MF, Two-Tower,
 embeddings, FAISS expérimental, `versions/registry.json`), `notebooks/01..18`,
@@ -59,7 +69,7 @@ Pandas, Matplotlib, NumPy, SciPy, PyTorch, XlsxWriter (et HTTPX pour les tests).
 
 ---
 
-## 3. Lancement — environnement de production (campagne réelle)
+## 3. Lancement — environnement de développement local
 
 ```powershell
 cd "C:\Users\Ahmed\Desktop\msi\S3\SR & Technologie Blockchaine\Project\MOOCCubeX-main\deployment"
