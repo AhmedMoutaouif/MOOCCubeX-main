@@ -202,6 +202,8 @@ class RecommenderService:
         # Tables de correspondance Zh -> Fr (affichage uniquement : la logique
         # interne TF-IDF / themes continue d'utiliser les valeurs chinoises).
         # Plusieurs noms de fichier sont acceptes (cumul, sans ecrasement).
+        self.course_descriptions_fr = self._load_translation_map(
+            BASE_DIR / "data/processed/course_descriptions_fr.csv", "course_id", "description_fr")
         self.course_names_fr = {}
 
         for path in COURSE_NAME_FR_PATHS:
@@ -473,7 +475,7 @@ class RecommenderService:
             for key in eligibility.get("domains", [])
         ]
 
-        about = info.get("about")
+        about = self.course_descriptions_fr.get(course_id) or info.get("about")
 
         if isinstance(about, str):
             about = " ".join(about.split())
@@ -498,6 +500,7 @@ class RecommenderService:
             # Description courte d'origine si la metadonnee en fournit une
             # (jamais inventee ni traduite automatiquement).
             "description": about,
+            "description_translated": course_id in self.course_descriptions_fr,
             # Domaines M2 SIE attestes par les metadonnees reelles du cours.
             "m2_sie_domains": domains_fr,
             "score": round(float(score), 4)

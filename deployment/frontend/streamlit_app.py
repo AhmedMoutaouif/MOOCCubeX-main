@@ -1700,6 +1700,9 @@ def _render_course_card(course, user_id):
                 unsafe_allow_html=True,
             )
 
+        if course.get("description_translated"):
+            st.caption("Description traduite automatiquement en français. Le contenu du cours conserve sa langue d’origine.")
+
         if reasons:
             reasons_html = "".join(
                 f'<div class="mc-reason">{html_lib.escape(reason)}</div>'

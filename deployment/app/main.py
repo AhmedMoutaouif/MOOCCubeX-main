@@ -2167,7 +2167,7 @@ def get_student_history(
 
     def _enrich(item):
         enriched = dict(item)
-        about = recommender.metadata.get(item["course_id"], {}).get("about")
+        about = recommender.course_descriptions_fr.get(item["course_id"]) or recommender.metadata.get(item["course_id"], {}).get("about")
         enriched["about"] = about[:1600] if isinstance(about, str) else ""
         enriched["course_name"] = course_display_name(item["course_id"])
         enriched["course_name_original"] = course_original_name(
