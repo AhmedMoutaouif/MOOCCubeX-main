@@ -24,7 +24,7 @@ st.set_page_config(
 # un deploiement sur un autre appareil / une autre topologie reseau.
 API_URL = os.getenv("MOOCCUBEX_API_URL", "http://127.0.0.1:8000")
 
-if os.getenv("MOOCCUBEX_CATALOG_ONLY") == "1":
+if os.getenv("MOOCCUBEX_CATALOG_ONLY") == "1" and not os.getenv("MOOCCUBEX_DATABASE_URL"):
     st.info("Démo publique · Les comptes et les préférences peuvent être effacés au redémarrage. Utilisez un pseudonyme et un mot de passe unique pour cette démo.")
 
 MODEL_LABELS = {

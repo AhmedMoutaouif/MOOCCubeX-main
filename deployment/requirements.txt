@@ -13,3 +13,5 @@ xlsxwriter
 
 # Requis par FastAPI TestClient pour les tests d'integration locaux.
 httpx
+psycopg[binary,pool]>=3.3,<4
+psycopg-pool>=3.3,<4

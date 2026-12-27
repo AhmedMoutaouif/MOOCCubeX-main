@@ -133,16 +133,25 @@ def generate_internal_id():
 
 
 def get_connection():
+    if "MOOCCUBEX_DATABASE_URL" in os.environ:
+        from .postgres import connect
+        return connect()
     conn = sqlite3.connect(DATABASE_PATH)
     conn.row_factory = sqlite3.Row
     return conn
 
 
 def init_db():
-    DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    postgres = "MOOCCUBEX_DATABASE_URL" in os.environ
+    if not postgres:
+        DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
 
     conn = get_connection()
     cursor = conn.cursor()
+
+    if postgres:
+        cursor.execute("CREATE SCHEMA IF NOT EXISTS mooccubex")
+        cursor.execute("REVOKE ALL ON SCHEMA mooccubex FROM PUBLIC")
 
     # Comptes utilisateurs (etudiants et administrateurs)
     # `is_demo` distingue les comptes de demonstration des vrais participants.
