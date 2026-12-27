@@ -1383,7 +1383,6 @@ def get_admin_metrics(current_user: dict = Depends(require_admin)):
             FROM feedback
             WHERE {not_demo}
             GROUP BY course_id
-            HAVING total >= 1
             ORDER BY average_rating DESC, total DESC
             LIMIT 5
             """,

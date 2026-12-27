@@ -743,10 +743,10 @@ def _count_real_participants_by_version(cursor, demo_ids):
                COUNT(DISTINCT a.user_id) AS students
         FROM ab_assignments a
         WHERE {scope_sql}
-        GROUP BY COALESCE(a.experiment_version, ?)
+        GROUP BY 1
         ORDER BY students DESC
         """,
-        (LEGACY_EXPERIMENT_VERSION, *scope_params, LEGACY_EXPERIMENT_VERSION)
+        (LEGACY_EXPERIMENT_VERSION, *scope_params)
     ).fetchall()
 
     return [

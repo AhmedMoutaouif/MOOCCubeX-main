@@ -12,8 +12,8 @@ services:
         value: "3.12.10"
       - key: MOOCCUBEX_CATALOG_ONLY
         value: "1"
-      - key: MOOCCUBEX_DB_PATH
-        value: /tmp/mooccubex-demo.db
+      - key: MOOCCUBEX_DATABASE_URL
+        sync: false
       - key: MOOCCUBEX_ADMIN_PASSWORD
         generateValue: true
       - key: OPENBLAS_NUM_THREADS
