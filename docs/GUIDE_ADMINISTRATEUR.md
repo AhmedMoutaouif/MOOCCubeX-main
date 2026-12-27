@@ -1,5 +1,11 @@
 # Guide administrateur — MOOCCubeX (M2 SIE)
 
+## Révision SIE · hébergement et mesures
+
+Avant toute opération, consulter [la procédure de sauvegarde et de déploiement](EXPLOITATION_SIE.md). La base de référence en ligne est PostgreSQL, schéma mooccubex. La suite décrit aussi les archives locales. Isoler la démo dans un processus sans MOOCCUBEX_DATABASE_URL.
+
+Le tableau propose une actualisation manuelle ou à 15, 30 et 60 secondes. En suivi technique, les quiz utilisent le dernier score par personne, le seuil de 60/100 et la progression des seuls participants ayant plusieurs tentatives. Les écarts TN − TA exigent les deux dénominateurs. Une valeur absente ne vaut pas zéro. Les observations isolées et l’ancien fichier etl_report.json ne sont pas des résultats de campagne.
+
 Ce guide décrit l'installation, le lancement en production et en démonstration
 isolée, les comptes, le dashboard administrateur et les règles de sécurité.
 
@@ -11,7 +17,7 @@ isolée, les comptes, le dashboard administrateur et les règles de sécurité.
 |---|---|---|
 | **API FastAPI** (`deployment/app/main.py`) | Authentification, recommandations, événements, feedback, administration | **8000** |
 | **Interface Streamlit** (`deployment/frontend/streamlit_app.py`) | Parcours étudiant + dashboard administrateur | **8501** |
-| **Base SQLite production** (`deployment/app/database/recommendations.db`) | Comptes réels/préparés/historiques, affectations A/B, interactions | — |
+| **Base SQLite locale** (`deployment/app/database/recommendations.db`) | Comptes réels/préparés/historiques, affectations A/B, interactions | — |
 | **Base SQLite démo isolée** (`deployment/app/database/recommendations_demo.db`) | 40 comptes `demo` simulés uniquement | — |
 
 Variables d'environnement utiles :

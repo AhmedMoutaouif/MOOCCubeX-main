@@ -1,6 +1,8 @@
 # Politique de confidentialité — MOOCCubeX (campagne TN / TA)
 
-Version 1.0 — Dernière mise à jour : 2026-12-22
+La révision traite également les scores et dates des mini-quiz, les statuts de complétion et les séquences d’activité. L’effacement de l’historique couvre ces éléments et les traces nettoyées dans la base active. Les sauvegardes, modèles déjà entraînés et demandes de suppression du compte nécessitent un traitement distinct par l’équipe habilitée. Les durées ci-dessous sont des objectifs de gestion à valider et à appliquer par l’établissement.
+
+Révision du 27 décembre 2026
 
 Cette politique décrit le traitement des données à caractère personnel dans le
 cadre de la plateforme de recommandation pédagogique **MOOCCubeX**, utilisée
@@ -32,7 +34,7 @@ portée par le responsable du traitement (voir `docs/CNDP_DECLARATION.md`).
 | Consentement / cohorte | case de consentement, cohorte `TN` / `TA` / non renseignée | `students` |
 | Identité de contact | prénom, nom, email (servent à la connexion et au suivi pédagogique) | `students` |
 | Profil pédagogique | 3 à 5 thèmes choisis à l'onboarding | `student_themes` |
-| Interactions | expositions, clics, temps de visionnage, complétions, évaluations, latence | `events`, `recommendations`, `feedback` |
+| Interactions | expositions, clics, durée sur la fiche, complétions, évaluations, latence | `events`, `recommendations`, `feedback` |
 | Données dérivées | features précalculées par utilisateur (profil, préférences) | `feature_store` |
 | Affectation A/B | groupe (`A`/`B`), modèle servi, version d'expérience | `ab_assignments` |
 | Journaux techniques | requêtes API (méthode, statut, latence, endpoint) — **sans mot de passe ni jeton** | `events` (`api_request`, `user_id` vide) |
@@ -68,12 +70,7 @@ religieuses, etc.) n'est collectée.
 
 ## 5. Destinataires et transfert
 
-- Les données sont hébergées **localement** (base SQLite sur le poste serveur
-  de l'établissement).
-- Elles ne sont **pas** exposées sur Internet (accès limité au réseau local).
-- Le projet s'appuie sur le **dataset MOOCCubeX** (origine chinoise) ; ce
-  transfert international doit faire l'objet d'une **déclaration préalable à la
-  CNDP** avant tout traitement de données de participants réels.
+La version en ligne est accessible sur Internet. Render héberge le service web. Supabase conserve les données applicatives dans PostgreSQL. SQLite est réservé aux installations locales. L’équipe habilitée doit vérifier les régions effectives de traitement, les sous-traitants, la conservation des journaux et les formalités de transfert avec l’établissement avant une collecte. Les URL techniques peuvent contenir des pseudonymes. Éviter de diffuser les journaux bruts.
 
 ---
 
@@ -150,7 +147,7 @@ effacer celui de n'importe quel étudiant sur demande.
 - Mot de passe administrateur **sans valeur par défaut faible** : fourni par
   `MOOCCUBEX_ADMIN_PASSWORD` ou généré aléatoirement au démarrage et déposé
   dans `deployment/.admin_password` (jamais affiché dans les logs).
-- Accès restreint au **réseau local** (pare-feu limité au sous-réseau).
+- Accès aux données conditionné par le rôle et la session. Vérifier les droits sur le schéma PostgreSQL.
 - Sauvegardes de la base avant toute opération sensible.
 
 ---

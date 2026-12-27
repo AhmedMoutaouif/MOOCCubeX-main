@@ -46,3 +46,9 @@ scripts/relations/
 /models/**/*.pth
 /deployment/app/database/*.db
 /tmp*/prod_copy.db
+
+# Candidats de réentraînement privés
+/models/versions/**/*.npz
+.env
+.env.*
+!.env.example

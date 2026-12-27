@@ -30,8 +30,7 @@ sys.path.insert(0, str(ROOT / "deployment"))
 from app.database.db import (  # noqa: E402
     get_connection,
     get_demo_user_ids,
-    get_student_user_ids,
-    init_db,
+    get_real_participant_ids,
 )
 
 # Interactions reelles prises en compte (exclut le bruit de monitoring)
@@ -259,14 +258,15 @@ def load(clean_rows):
 
 
 def run():
-    init_db()
+    import time
+    start = time.perf_counter()
     ensure_table()
 
     demo_ids = get_demo_user_ids()
 
     # Reference des vrais comptes etudiants (dataset + inscription libre),
     # hors comptes de demonstration.
-    known_user_ids = get_student_user_ids()
+    known_user_ids = get_real_participant_ids()
 
     raw = extract_events()
     clean, report = clean_and_validate(
@@ -279,6 +279,18 @@ def run():
     report["inserted_now"] = inserted
     report["run_at"] = datetime.now(timezone.utc).isoformat()
 
+    report["duration_seconds"]=round(time.perf_counter()-start,4)
+    report["status"]="ok"
+    conn=get_connection()
+    try:
+        conn.execute("INSERT INTO pipeline_runs(kind,report) VALUES (?,?)",("etl",json.dumps(report)))
+        conn.commit()
+    finally:
+        conn.close()
+    return report
+
+
+def write_snapshot(report):
     REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
     REPORT_PATH.write_text(
         json.dumps(report, indent=2, ensure_ascii=False),

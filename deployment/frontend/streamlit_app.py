@@ -1,3 +1,4 @@
+import uuid
 import html as html_lib
 import os
 import re
@@ -1243,6 +1244,7 @@ def render_auth_page():
                         key="reg_cohort",
                     )
 
+                    st.caption("Les données de profil, notes, durées sur la fiche et essais de quiz servent à la personnalisation et à la comparaison pédagogique A/B. En ligne, Render et Supabase traitent ces données. La cohorte est facultative. Vous pouvez effacer votre historique dans Mon profil.")
                     consent = st.checkbox(
                         "J'accepte que mes données d'usage soient traitées "
                         "pour améliorer mes recommandations, dans le respect "
@@ -1718,12 +1720,7 @@ def _render_course_card(course, user_id):
                 width="stretch",
             ):
                 if send_implicit_event(user_id, course_id, "click"):
-                    st.session_state.student_dirty = True
-                    st.session_state.student_history_user = None
-                    st.session_state.feedback_flash = (
-                        "Cours ajouté à votre historique de consultation."
-                    )
-                    st.rerun()
+                    open_history(course_id, "Fiche ouverte dans votre historique.")
 
         with complete_col:
             if st.button(
@@ -1732,45 +1729,9 @@ def _render_course_card(course, user_id):
                 width="stretch",
             ):
                 if send_implicit_event(user_id, course_id, "completion"):
-                    st.session_state.student_dirty = True
-                    st.session_state.student_history_user = None
-                    st.session_state.feedback_flash = (
-                        "Cours marqué comme terminé."
-                    )
-                    st.rerun()
+                    open_history(course_id, "Cours terminé. Vous pouvez maintenant le noter.")
 
-        st.markdown(
-            '<div class="mc-rate-label">Votre évaluation de ce cours</div>',
-            unsafe_allow_html=True,
-        )
-        rating_index = st.feedback(
-            "stars",
-            key=f"stars_{user_id}_{course_id}",
-            default=2,
-        )
-        rating = int(rating_index) + 1 if rating_index is not None else 3
-        st.caption(f"Note sélectionnée : {rating} / 5")
-
-        comment = st.text_input(
-            "Commentaire (facultatif)",
-            key=f"comment_{user_id}_{course_id}",
-            placeholder="Quelques mots sur ce cours...",
-            max_chars=300,
-        )
-
-        if st.button(
-            "Enregistrer mon évaluation",
-            key=f"feedback_{user_id}_{course_id}",
-            width="stretch",
-        ):
-            if submit_feedback(user_id, course_id, rating, comment):
-                st.session_state.student_dirty = True
-                st.session_state.student_history_user = None
-                st.session_state.feedback_flash = (
-                    "Merci ! Votre évaluation a été enregistrée et vos "
-                    "recommandations ont été mises à jour."
-                )
-                st.rerun()
+        rating_form(user_id, course_id, {}, "rec")
 
         with st.expander("Détails du cours"):
             st.markdown(
@@ -1789,6 +1750,136 @@ def _render_course_card(course, user_id):
                 f'{html_lib.escape(language)}</div>',
                 unsafe_allow_html=True,
             )
+
+
+def open_history(cid, message):
+    st.session_state.update(student_dirty=True, student_history_user=None,
+                            student_history=None, feedback_flash=message,
+                            pending_student_nav="Mon historique et mes évaluations",
+                            focus_course=cid)
+    st.rerun()
+
+
+def rating_form(uid, cid, item, area):
+    previous = item.get("rating")
+    key = f"{area}_{uid}_{cid}_{previous}"
+    with st.form("rate_" + key):
+        st.markdown("**Votre évaluation**")
+        stars = st.feedback("stars", default=int(previous)-1 if previous else None,
+                            key="stars_" + key)
+        comment = st.text_input("Commentaire (facultatif)", item.get("comment") or "",
+                                max_chars=300, key="comment_" + key)
+        if st.form_submit_button("Modifier mon évaluation" if previous else "Enregistrer mon évaluation"):
+            if stars is None:
+                st.warning("Sélectionnez une note de 1 à 5 étoiles.")
+            elif submit_feedback(uid, cid, stars+1, comment):
+                open_history(cid, "Évaluation enregistrée.")
+
+
+clock_widget = st.components.v2.component("sie_active_clock", html="""
+<button type="button">Démarrer le chronomètre</button> <span></span>""", js="""
+export default function({parentElement, setTriggerValue}) {
+    const button = parentElement.querySelector('button');
+    const label = parentElement.querySelector('span');
+    let running=false, seconds=0, last=Date.now();
+    const activity=()=>{last=Date.now()};
+    const events=['pointermove','keydown','scroll','touchstart'];
+    events.forEach(e=>window.addEventListener(e,activity,true));
+    button.onclick=()=>{
+        running=!running; activity();
+        button.textContent=running?'Arrêter et enregistrer':'Démarrer le chronomètre';
+        if(!running && seconds){setTriggerValue('duration',seconds); seconds=0;}
+    };
+    const timer=setInterval(()=>{
+        if(!running)return;
+        const active=!document.hidden && document.hasFocus() && Date.now()-last<60000;
+        if(active) seconds++;
+        label.textContent=seconds+' s'+(active?'':' · en pause');
+        if(seconds>=3600)button.click();
+    },1000);
+    return ()=>{clearInterval(timer); events.forEach(e=>window.removeEventListener(e,activity,true));};
+}
+""")
+
+
+def learning_card(uid, items):
+    labels = ["Tous", "Consultés", "En cours", "Terminés", "À évaluer", "Évalués"]
+    focus = st.session_state.pop("focus_course", None)
+    if focus:
+        st.session_state["history_filter"] = "Tous"
+        st.session_state["history_choice"] = focus
+    option = st.selectbox("Filtrer le parcours", labels, key="history_filter")
+    choices = {}
+    for item in items:
+        flags = [True, item.get("clicked"), not item.get("completed"), item.get("completed"),
+                 item.get("rating") is None, item.get("rating") is not None]
+        if flags[labels.index(option)]:
+            choices[item["course_id"]] = item
+    if not choices:
+        st.caption("Aucun cours pour ce filtre.")
+        return
+    if st.session_state.get("history_choice") not in choices:
+        st.session_state["history_choice"] = next(iter(choices))
+    cid = st.selectbox("Continuer mon apprentissage · Cours à évaluer", list(choices),
+                       format_func=lambda c: str(choices[c].get("course_name") or c),
+                       key="history_choice")
+    item = choices[cid]
+    with st.container(border=True):
+        st.subheader(item.get("course_name") or cid)
+        st.caption(("Terminé" if item.get("completed") else "En cours") +
+                   f" · {item.get('last_activity_at')} · {item.get('view_seconds',0)} s enregistrées")
+        if item.get("about"):
+            st.text(item["about"])
+        st.caption("Fiche du catalogue · Aucun lien externe vérifié. Le chronomètre mesure cette fiche uniquement. Pause après 60 s sans activité. Arrêtez-le avant de changer de page.")
+        clock = clock_widget(key=f"clock_{uid}_{cid}", on_duration_change=lambda: None)
+        if clock.duration and send_implicit_event(uid,cid,"view_time",clock.duration):
+            open_history(cid, "Durée de consultation enregistrée.")
+        if not item.get("completed") and st.button("Je l'ai terminé", key=f"finish_{uid}_{cid}"):
+            if send_implicit_event(uid,cid,"completion",1):
+                open_history(cid,"Cours terminé. Souhaitez-vous le noter ?")
+        rating_form(uid,cid,item,"history")
+
+
+def practice(uid):
+    with st.container():
+        if not st.toggle("Mini-quiz thématique · Mes progrès", key="practice_"+uid):
+            return
+        url = API_URL + "/learning/quiz"
+        try:
+            res = requests.get(url, headers=auth_headers(),timeout=12)
+            res.raise_for_status()
+            data=res.json()
+            st.subheader(data["topic"])
+            st.caption("Exercice autonome. Ce score ne certifie pas la réussite d’un cours.")
+            history=data["history"]
+            if history:
+                scores=[x["score"] for x in history]
+                st.write(f"{len(scores)} tentative(s) · Meilleur score {max(scores)}/100")
+                if len(scores)>1:
+                    st.write(f"Progression depuis le premier essai : {scores[-1]-scores[0]:+} points")
+                st.dataframe(history, hide_index=True)
+            result=st.session_state.get("correction_"+uid)
+            if result and history:
+                st.write(f"Résultat : {result['score']}/100")
+                for c in result["corrections"]:
+                    st.write(("Correct · " if c["correct"] else "À revoir · ")+c["explanation"])
+            token=st.session_state.setdefault("attempt_"+uid,str(uuid.uuid4()))
+            with st.form("quiz_"+token):
+                answers=[st.radio(q["label"],range(len(q["choices"])),index=None,
+                                  format_func=q["choices"].__getitem__,key=token+str(i))
+                         for i,q in enumerate(data["questions"])]
+                if st.form_submit_button("Corriger ma tentative"):
+                    if None in answers:
+                        st.warning("Répondez à toutes les questions.")
+                    else:
+                        res=requests.post(url,json=dict(request_id=token,answers=answers),
+                                          headers=auth_headers(),timeout=12)
+                        res.raise_for_status()
+                        st.session_state["correction_"+uid]=res.json()
+                        del st.session_state["attempt_"+uid]
+                        st.rerun()
+        except requests.RequestException:
+            st.warning("Le service de quiz est indisponible.")
 
 
 def _render_student_home(user_id):
@@ -2111,6 +2202,9 @@ def _render_student_history(user_id):
             st.session_state.student_history_user = None
             st.rerun()
 
+    if consulted:
+        learning_card(user_id, consulted)
+
     consulted_tab, evaluated_tab, recommended_tab = st.tabs([
         f"Cours consultés ({len(consulted)})",
         f"Mes évaluations ({len(evaluated)})",
@@ -2156,7 +2250,7 @@ def _render_student_history(user_id):
                 if minutes > 0:
                     badges.append(
                         _badge_html(
-                            f"{minutes:g} min de visionnage",
+                            f"{minutes:g} min sur la fiche",
                             "mc-badge-muted",
                         )
                     )
@@ -2182,10 +2276,13 @@ def _render_student_history(user_id):
                     unsafe_allow_html=True,
                 )
 
+                if st.button("Ouvrir la fiche et noter",key=f"reopen_{user_id}_{course_id}"):
+                    open_history(course_id,"Fiche sélectionnée.")
+
     with evaluated_tab:
         if not evaluated:
             st.info(
-                "Vous n'avez pas encore évalué de cours. Utilisez les étoiles "
+                "Vous pouvez sélectionner un cours dans le filtre À évaluer. Utilisez les étoiles "
                 "sur une recommandation pour donner votre avis."
             )
         else:
@@ -2222,6 +2319,9 @@ def _render_student_history(user_id):
                     '</div>',
                     unsafe_allow_html=True,
                 )
+
+                if st.button("Modifier cette note",key=f"edit_history_{user_id}_{course_id}"):
+                    open_history(course_id,"Vous pouvez modifier votre note et votre commentaire.")
 
     with recommended_tab:
         if not recommended:
@@ -2526,6 +2626,7 @@ def render_student_space():
             "pas prises en compte dans les statistiques réelles de la campagne."
         )
 
+    practice(user_id)
     section = (
         st.session_state.get("student_nav")
         or STUDENT_SECTIONS[0]
@@ -2627,7 +2728,7 @@ def _render_final_dashboard_populations(data):
         for row in data.get("populations", {}).get("rows", [])
     ]
     if rows:
-        st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
     note = data.get("populations", {}).get("separation_note")
     if note:
         st.caption(note)
@@ -2668,14 +2769,14 @@ def _render_final_dashboard_campaign(data):
         st.caption("Participants RÉELS — matrice cohorte × groupe")
         st.dataframe(
             _final_dashboard_matrix_df(matrix.get("real_current_version")),
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
     with col_prep:
         st.caption("Comptes PRÉPARÉS (non participants) — matrice cohorte × groupe")
         st.dataframe(
             _final_dashboard_matrix_df(matrix.get("prepared_current_version")),
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
 
@@ -2691,7 +2792,7 @@ def _render_final_dashboard_campaign(data):
         for key, value in interactions.items()
     ])
     st.caption("Interactions des participants réels par type")
-    st.dataframe(df_interactions, use_container_width=True, hide_index=True)
+    st.dataframe(df_interactions, width="stretch", hide_index=True)
 
     st.markdown("#### 3. Modèle attribué et stratégies réellement utilisées")
     assignments = data.get("assignments", {})
@@ -2724,7 +2825,7 @@ def _render_final_dashboard_campaign(data):
                 }
                 for item in model_counts
             ]),
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
 
@@ -2748,7 +2849,7 @@ def _render_final_dashboard_campaign(data):
         )
         st.dataframe(
             pd.DataFrame(cat_rows),
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
         if overall.get("strategies"):
@@ -2762,7 +2863,7 @@ def _render_final_dashboard_campaign(data):
                     }
                     for item in overall.get("strategies", [])
                 ]),
-                use_container_width=True,
+                width="stretch",
                 hide_index=True
             )
 
@@ -2788,7 +2889,7 @@ def _render_final_dashboard_campaign(data):
         st.caption("Répartition cold-start / warm-start / fold-in par groupe")
         st.dataframe(
             pd.DataFrame(group_rows),
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
 
@@ -2815,7 +2916,7 @@ def _render_final_dashboard_campaign(data):
                 }
                 for item in participants
             ]),
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
     else:
@@ -2858,7 +2959,7 @@ def _render_final_dashboard_online(data):
             "Taux de clic (%)": metrics.get("click_rate", 0),
             "Latence moy. (ms)": metrics.get("avg_latency_ms", 0)
         })
-    st.dataframe(pd.DataFrame(comparison_rows), use_container_width=True, hide_index=True)
+    st.dataframe(pd.DataFrame(comparison_rows), width="stretch", hide_index=True)
 
     for group in ("A", "B"):
         metrics = groups.get(group, {})
@@ -2914,7 +3015,7 @@ def _render_final_dashboard_equity(data):
                     else "Données insuffisantes"
                 )
             })
-    st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+    st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
 
 
 def _render_final_dashboard_diversity(data):
@@ -2971,7 +3072,7 @@ def _render_final_dashboard_diversity(data):
                 block.get("coverage_eligible_rankable")
             )
         })
-    st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+    st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
 
     overall = diversity.get("overall", {})
     st.caption(
@@ -2986,7 +3087,7 @@ def _render_final_dashboard_diversity(data):
     )
     if top_rows:
         st.caption("Top cours exposés — identifiant accompagné des titres FR et original")
-        st.dataframe(pd.DataFrame(top_rows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(top_rows), width="stretch", hide_index=True)
 
 
 def _render_final_dashboard_offline(data):
@@ -3008,7 +3109,7 @@ def _render_final_dashboard_offline(data):
                 }
                 for item in model_comparison.get("models", [])
             ]),
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
     else:
@@ -3036,7 +3137,7 @@ def _render_final_dashboard_offline(data):
                 }
                 for item in offline_study.get("models", [])
             ]),
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
     else:
@@ -3184,7 +3285,7 @@ def _render_final_dashboard_technical(data):
                     }
                     for item in feature_drift.get("features", [])
                 ]),
-                use_container_width=True,
+                width="stretch",
                 hide_index=True
             )
 
@@ -3215,6 +3316,11 @@ def _render_final_dashboard_technical(data):
 
     st.markdown("##### ETL, réentraînement et Feature Store")
     etl = technical.get("etl_status", {})
+    candidate = technical.get("training_status", {})
+    if candidate.get("version"):
+        st.write("Dernier candidat MF (hors ligne)",candidate)
+    else:
+        st.caption("Aucun réentraînement enregistré dans cette base.")
     if etl.get("status") == "ok":
         e1, e2, e3 = st.columns(3)
         e1.metric("Dernier ETL — extraits", etl.get("extracted", 0))
@@ -3225,6 +3331,7 @@ def _render_final_dashboard_technical(data):
             if isinstance(rejected, dict) else rejected
         )
         e3.metric("Rejetés", rejected_total)
+        st.caption(f"Durée du cycle : {etl.get('duration_seconds')} s · Nouvelles lignes : {etl.get('inserted_now')}")
         st.caption(
             f"Dernier cycle ETL : {etl.get('run_at')} — détail rejets : "
             + ", ".join(
@@ -3232,7 +3339,7 @@ def _render_final_dashboard_technical(data):
             ) if isinstance(rejected, dict) else f"Dernier cycle ETL : {etl.get('run_at')}"
         )
     elif etl.get("status") == "jamais_execute":
-        st.warning("ETL : aucun cycle exécuté (data/processed/etl_report.json absent).")
+        st.warning("Aucun cycle ETL enregistré dans cette base.")
     else:
         st.warning(f"ETL : {etl.get('detail', 'statut indisponible')}")
 
@@ -3325,7 +3432,7 @@ def _render_final_dashboard_ab(data):
                     "Significatif (5 %)": statistics_report.get("significant_95")
                 }
             ]),
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
         st.caption(statistics_report.get("note", ""))
@@ -3372,7 +3479,7 @@ def _render_strategy_usage_block(strategy_usage, scope_label):
         f"({overall.get('n_exposures', 0)} expositions, "
         f"{overall.get('n_students', 0)} étudiants)"
     )
-    st.dataframe(pd.DataFrame(cat_rows), use_container_width=True, hide_index=True)
+    st.dataframe(pd.DataFrame(cat_rows), width="stretch", hide_index=True)
 
     if overall.get("strategies"):
         st.dataframe(
@@ -3385,7 +3492,7 @@ def _render_strategy_usage_block(strategy_usage, scope_label):
                 }
                 for item in overall.get("strategies", [])
             ]),
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
 
@@ -3405,11 +3512,11 @@ def _render_strategy_usage_block(strategy_usage, scope_label):
             })
     if group_rows:
         st.caption("Répartition cold-start / warm-start / fold-in par groupe")
-        st.dataframe(pd.DataFrame(group_rows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(group_rows), width="stretch", hide_index=True)
 
 
 def _render_demo_dashboard(demo):
-    st.markdown("#### Bloc démonstration — 40 comptes simulés")
+    st.markdown("#### Démonstration · comptes simulés")
     if not demo or demo.get("status") != "demo":
         st.info(
             "Aucun compte de démonstration dans la base courante. "
@@ -3454,7 +3561,7 @@ def _render_demo_dashboard(demo):
     with matrix_col:
         st.dataframe(
             _final_dashboard_matrix_df(demo.get("matrix")),
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
     with table_col:
@@ -3463,7 +3570,7 @@ def _render_demo_dashboard(demo):
             for model in demo.get("models", {})
         ]
         if model_rows:
-            st.dataframe(pd.DataFrame(model_rows), use_container_width=True, hide_index=True)
+            st.dataframe(pd.DataFrame(model_rows), width="stretch", hide_index=True)
 
     st.markdown("##### Cohortes TN / TA et groupes A / B (démo)")
     cohort_labels = {"TN": "TN", "TA": "TA", "non_renseigne": "Non renseigné"}
@@ -3484,7 +3591,7 @@ def _render_demo_dashboard(demo):
             "Interactions": cell.get("interactions", 0),
             "Expositions": events.get("recommendation_exposure", 0),
             "Clics": events.get("click", 0),
-            "Temps de visionnage": events.get("view_time", 0),
+            "Temps sur la fiche": events.get("view_time", 0),
             "Complétions": events.get("completion", 0),
             "Taux de clic (%)": (
                 round(cell.get("click_through_rate", 0) * 100, 2)
@@ -3496,7 +3603,7 @@ def _render_demo_dashboard(demo):
             )
         })
     if cell_rows:
-        st.dataframe(pd.DataFrame(cell_rows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(cell_rows), width="stretch", hide_index=True)
 
     chart_col1, chart_col2 = st.columns(2)
     with chart_col1:
@@ -3569,7 +3676,7 @@ def _render_demo_dashboard(demo):
             "Latence moy. (ms)": metrics.get("avg_latency_ms", 0)
         })
     if ab_rows:
-        st.dataframe(pd.DataFrame(ab_rows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(ab_rows), width="stretch", hide_index=True)
         fig, axes = plt.subplots(1, 2, figsize=(9, 2.8))
         axes[0].bar(
             ["A (popularité)", "B (hybride)"],
@@ -3592,7 +3699,7 @@ def _render_demo_dashboard(demo):
         st.pyplot(fig)
         plt.close(fig)
         st.caption(
-            "Graphiques descriptifs générés automatiquement depuis SQLite : "
+            "Graphiques descriptifs générés depuis la base de démonstration : "
             "ils ne constituent ni un test statistique ni une preuve de supériorité."
         )
 
@@ -3636,7 +3743,7 @@ def _render_demo_dashboard(demo):
                         }
                         for item in distribution
                     ]),
-                    use_container_width=True,
+                    width="stretch",
                     hide_index=True
                 )
         with eq_col:
@@ -3654,7 +3761,7 @@ def _render_demo_dashboard(demo):
                         }
                         for cohort, info in by_cohort.items()
                     ]),
-                    use_container_width=True,
+                    width="stretch",
                     hide_index=True
                 )
 
@@ -3734,7 +3841,7 @@ def _render_demo_dashboard(demo):
                 }
                 for rank, item in enumerate(top_courses, start=1)
             ]),
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
 
@@ -3758,7 +3865,7 @@ def _render_demo_dashboard(demo):
                     }
                     for item in participants
                 ]),
-                use_container_width=True,
+                width="stretch",
                 hide_index=True
             )
 
@@ -3892,7 +3999,7 @@ def _render_mmr_preview(data):
             )
         })
     if rows:
-        st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
     else:
         st.info("Aucune recommandation retournée pour cet étudiant.")
 
@@ -3922,10 +4029,16 @@ def render_admin_dashboard():
 
     st.header("Dashboard administrateur")
 
+    period = st.selectbox("Actualisation automatique (secondes)", [0, 15, 30, 60],
+                          format_func=lambda v: str(v) if v else "Désactivée")
+    st.fragment(run_every=period or None)(_live_dashboard)(period)
+
+
+def _live_dashboard(period):
     col_intro, col_refresh = st.columns([3.2, 1])
     with col_intro:
         st.caption(
-            "Vue consolidée alimentée automatiquement depuis SQLite via "
+            "Vue consolidée alimentée automatiquement depuis la base via "
             "l'API : populations réelles / préparées / historiques / démo, "
             "cohortes TN/TA, groupes A/B (A = popularité témoin, "
             "B = hybride MF + TF-IDF), qualité, diversité, monitoring, "
@@ -3935,12 +4048,12 @@ def render_admin_dashboard():
         force_refresh = st.button(
             "Actualiser les données",
             type="primary",
-            use_container_width=True,
+            width="stretch",
             key="refresh_admin_dashboard"
         )
 
     with st.spinner("Chargement des indicateurs..."):
-        data = _load_final_dashboard(force=force_refresh)
+        data = _load_final_dashboard(force=force_refresh or bool(period))
 
     if not data:
         st.info(
@@ -3997,7 +4110,7 @@ def render_admin_dashboard():
         st.warning(
             "Données réelles insuffisantes : aucun participant réel n'est "
             "encore activé dans la version courante. Les blocs scientifiques "
-            "affichent « Données insuffisantes » ; les 40 comptes de "
+            "affichent « Données insuffisantes » ; les comptes de "
             "démonstration sont présentés séparément dans leur onglet et ne "
             "comptent dans aucune statistique réelle."
         )
@@ -4015,7 +4128,7 @@ def render_admin_dashboard():
         "A/B réel, équité & diversité",
         "Qualité, monitoring & dérives",
         "Comparaison hors ligne",
-        "Démonstration (40 comptes)",
+        f"Démonstration ({demo.get('accounts_count',0)} comptes)",
         "Aperçu MMR (λ)"
     ])
 
@@ -4035,6 +4148,24 @@ def render_admin_dashboard():
 
     with tab_monitoring:
         _render_final_dashboard_technical(data)
+        st.subheader("Apprentissage · participants réels")
+        try:
+            res=requests.get(API_URL+"/admin/learning",headers=auth_headers(),timeout=15)
+            res.raise_for_status()
+            summary=res.json()
+            st.dataframe(pd.DataFrame(summary["groups"]).T)
+            st.caption("Dernier score par personne · Réussite dès 60/100 · Progression premier–dernier essai pour les participants ayant répété le quiz. Complétion déclarée d’au moins un cours.")
+            for field,label in [("parity","Écart de parité de complétion TN − TA"),
+                                ("satisfaction","Écart des notes moyennes TN − TA")]:
+                value=summary[field]
+                st.write(label, value if value is not None else "Données insuffisantes")
+            if summary["exposure"]:
+                st.write("Expositions par cohorte",summary["totals"])
+                st.dataframe(summary["exposure"],hide_index=True)
+                st.caption("Parts par langue estimée et premier domaine identifié. Écart TN − TA.")
+            st.caption("Égalité des chances non estimée sans critère indépendant de pertinence.")
+        except requests.RequestException:
+            st.warning("Données de progression indisponibles.")
 
     with tab_offline:
         _render_final_dashboard_offline(data)
@@ -4201,6 +4332,7 @@ def render_activation_gate():
 
         with st.container(border=True, key="mc_auth_card"):
 
+            st.caption("Les données de profil, notes, durées sur la fiche et essais de quiz servent à la personnalisation et à la comparaison pédagogique A/B. En ligne, Render et Supabase traitent ces données. La cohorte est facultative. Vous pouvez effacer votre historique dans Mon profil.")
             consent = st.checkbox(
                 "Je consens au traitement de mes données d'usage à des fins de "
                 "recherche (loi 09-08). Je peux demander leur effacement à "

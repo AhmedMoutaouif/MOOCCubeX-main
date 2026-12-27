@@ -1,5 +1,11 @@
 # Guide d'utilisation — Étudiant (MOOCCubeX)
 
+## Suivre un cours dans la révision SIE
+
+Cliquez sur **Consulter ce cours**. Retrouvez la fiche dans **Mon historique et mes évaluations**, sélectionnez le filtre **À évaluer** ou **En cours**. Le bouton de complétion est déclaratif. Vous pouvez ensuite choisir une étoile à cinq étoiles et enregistrer ou modifier votre avis. Le cours disparaît des prochaines suggestions, mais sa fiche reste disponible dans l’historique.
+
+Le chronomètre facultatif mesure le temps sur la fiche active. Arrêtez-le avant de partir. Il ne suit pas un site tiers. Le mini-quiz autonome en mathématiques affiche la correction et la différence entre premier et dernier essai. L’effacement de l’historique supprime également les tentatives et séquences associées. Pour une demande concernant votre compte, contactez le responsable de la campagne.
+
 Plateforme de recommandation de cours (M2 SIE). Ce guide décrit le parcours
 complet : connexion/inscription, consentement, choix des thèmes,
 recommandations, interactions, évaluation et gestion des données.

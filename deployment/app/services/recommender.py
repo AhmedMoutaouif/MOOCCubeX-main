@@ -101,7 +101,8 @@ class RecommenderService:
     def __init__(self):
 
         if os.getenv("MOOCCUBEX_CATALOG_ONLY") == "1":
-            with np.load(BASE_DIR / "deployment/catalog.npz") as catalog:
+            self.catalog_path = Path(os.environ.get("MOOCCUBEX_CATALOG_PATH",BASE_DIR / "deployment/catalog.npz"))
+            with np.load(self.catalog_path) as catalog:
                 self.idx_to_course = dict(enumerate(catalog["courses"].tolist()))
                 self.course_to_idx = {c: i for i, c in self.idx_to_course.items()}
                 vectors = catalog["embeddings"]
@@ -322,7 +323,49 @@ class RecommenderService:
             f"/{n_courses} cours de l'espace des modeles"
         )
 
+        self.ann = None
+        if os.getenv("MOOCCUBEX_ANN","1") == "1":
+            self._prepare_ann()
         print("Recommender service ready!")
+
+    def _prepare_ann(self):
+        """Tour cours exportée hors ligne. Aucun vecteur étudiant distribué."""
+        try:
+            import faiss
+            with np.load(BASE_DIR / "deployment/tower.npz") as data:
+                courses = data["courses"].tolist()
+                vectors = np.ascontiguousarray(data["vectors"], dtype="float32")
+            if len(set(courses)) != len(courses) or set(courses) != set(self.course_to_idx):
+                raise ValueError("Mapping incompatible")
+            if vectors.shape != (len(courses),64) or not np.isfinite(vectors).all():
+                raise ValueError("Vecteurs incompatibles")
+            self.tower_ids = {course:i for i,course in enumerate(courses)}
+            self.tower_vectors = vectors
+            self.ann_ids = [c for c in courses if c in self.eligible_course_ids]
+            index = faiss.IndexHNSWFlat(64,24,faiss.METRIC_INNER_PRODUCT)
+            index.hnsw.efSearch = 80
+            index.add(vectors[[self.tower_ids[c] for c in self.ann_ids]])
+            self.ann = index
+        except (ImportError, OSError, KeyError, ValueError, RuntimeError) as err:
+            print("Repli MF + contenu :",type(err).__name__)
+
+    def _retrieve_ann(self, weights, excluded, size):
+        if self.ann is None:
+            return []
+        recent = [(self.tower_ids[c],w) for c,w in weights.items()
+                  if c in self.tower_ids and w>0]
+        if not recent:
+            return []
+        vector = sum(self.tower_vectors[i]*w for i,w in recent)
+        norm = np.linalg.norm(vector)
+        if norm < 1e-8:
+            return []
+        excluded = set(excluded or ())
+        count = min(len(self.ann_ids),size+len(excluded))
+        if count == 0:
+            return []
+        _, ids = self.ann.search(np.asarray([vector/norm],dtype="float32"),count)
+        return [self.ann_ids[i] for i in ids[0] if i>=0 and self.ann_ids[i] not in excluded][:size]
 
     # -------------------------------------------------
     # UTILITAIRE : TRADUCTIONS (AFFICHAGE)
@@ -1042,7 +1085,7 @@ class RecommenderService:
         if (
             not is_popularity
             and profile is not None
-            and strategy in ("mf_tfidf", "mf_foldin_tfidf")
+            and strategy in ("mf_tfidf", "mf_foldin_tfidf", "mf_foldin_tfidf_hnsw")
         ):
 
             row = self.content_row_of.get(self.course_to_idx.get(course_id))
@@ -1454,9 +1497,17 @@ class RecommenderService:
 
             combined = self._apply_negative_penalty(combined, negative_items)
 
-            candidates = self._topk_from_scores(
-                combined, pool_size, exclude_course_ids
-            )
+            try:
+                ann_pool = self._retrieve_ann(positive_weights, exclude_course_ids, 2*pool_size)
+            except RuntimeError:
+                ann_pool = []
+            if len(ann_pool) >= pool_size:
+                ranked = sorted(ann_pool, key=lambda c: -combined[self.course_to_idx[c]])
+                candidates = [self._build_recommendation(c, combined[self.course_to_idx[c]])
+                              for c in ranked[:pool_size]]
+                strategy += "_hnsw"
+            else:
+                candidates = self._topk_from_scores(combined, pool_size, exclude_course_ids)
 
             return candidates, strategy, content_profile, True
 
