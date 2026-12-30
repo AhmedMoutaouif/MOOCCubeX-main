@@ -6,7 +6,7 @@ import threading
 import time
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Query, Depends, Request
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Depends, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
@@ -259,12 +259,17 @@ def get_cache_stats():
 # FEATURE STORE : RAFRAICHISSEMENT AUTOMATIQUE (BEST EFFORT)
 # =====================================================
 
+_feature_refresh_lock = threading.Lock()
+
+
 def _maybe_auto_refresh_feature_store():
     """Declenche un rafraichissement automatique du feature store si assez de
     nouvelles interactions sont survenues. Best effort : ne doit jamais faire
     echouer la requete d'interaction de l'etudiant.
     """
 
+    if not _feature_refresh_lock.acquire(blocking=False):
+        return {"refreshed": False, "busy": True}
     try:
         return feature_store_service.maybe_refresh(
             note="Rafraichissement automatique (post-interaction)"
@@ -272,6 +277,8 @@ def _maybe_auto_refresh_feature_store():
     except Exception as exc:  # pragma: no cover - best effort
         print("Feature store auto-refresh ignore :", exc)
         return {"refreshed": False, "error": str(exc)}
+    finally:
+        _feature_refresh_lock.release()
 
 
 # =====================================================
@@ -1033,6 +1040,7 @@ def get_recommendations(
 @app.post("/feedback")
 def submit_feedback(
     feedback: FeedbackCreate,
+    background_tasks: BackgroundTasks,
     current_user: dict = Depends(require_student)
 ):
 
@@ -1092,7 +1100,7 @@ def submit_feedback(
         )
 
         # Mise a jour des features (versionnement) apres l'interaction.
-        _maybe_auto_refresh_feature_store()
+        background_tasks.add_task(_maybe_auto_refresh_feature_store)
 
         return {
             "message": "Evaluation enregistree ou mise a jour",
@@ -1112,6 +1120,7 @@ def submit_feedback(
 @app.post("/events")
 def log_user_event(
     event: EventCreate,
+    background_tasks: BackgroundTasks,
     current_user: dict = Depends(require_student)
 ):
 
@@ -1150,7 +1159,7 @@ def log_user_event(
     _cache_invalidate_user(event.user_id)
 
     # Mise a jour des features (versionnement) apres l'interaction.
-    _maybe_auto_refresh_feature_store()
+    background_tasks.add_task(_maybe_auto_refresh_feature_store)
 
     return {
         "message": "Événement enregistré",

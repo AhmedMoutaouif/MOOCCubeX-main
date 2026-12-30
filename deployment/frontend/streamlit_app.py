@@ -1720,6 +1720,7 @@ def _course_title(course):
     )
 
 
+@st.fragment
 def _render_course_card(course, user_id):
     """Carte de cours simple : informations utiles, action et evaluation."""
 
@@ -1773,28 +1774,14 @@ def _render_course_card(course, user_id):
                 unsafe_allow_html=True,
             )
 
-        consult_col, complete_col = st.columns(2)
-
-        with consult_col:
-            if st.button(
-                "Consulter ce cours",
-                key=f"consult_{user_id}_{course_id}",
-                type="primary",
-                width="stretch",
-            ):
-                if send_implicit_event(user_id, course_id, "click"):
-                    open_history(course_id, "Fiche ouverte dans votre historique.")
-
-        with complete_col:
-            if st.button(
-                "Je l'ai terminé",
-                key=f"complete_{user_id}_{course_id}",
-                width="stretch",
-            ):
-                if send_implicit_event(user_id, course_id, "completion"):
-                    open_history(course_id, "Cours terminé. Vous pouvez maintenant le noter.")
-
-        rating_form(user_id, course_id, {}, "rec")
+        if st.button(
+            "Ouvrir le cours",
+            key=f"consult_{user_id}_{course_id}",
+            type="primary",
+            width="stretch",
+        ):
+            open_course(user_id, course)
+        st.caption("Consulter · Terminer · Évaluer, sans quitter cette page")
 
         with st.expander("Détails du cours"):
             st.markdown(
@@ -1815,12 +1802,78 @@ def _render_course_card(course, user_id):
             )
 
 
-def open_history(cid, message):
-    st.session_state.update(student_dirty=True, student_history_user=None,
-                            student_history=None, feedback_flash=message,
-                            pending_student_nav="Mon historique et mes évaluations",
-                            focus_course=cid)
-    st.rerun()
+def _course_saved(item, message, **changes):
+    """Update the open course only; fetch history lazily on its next visit."""
+    item.update(changes, notice=message)
+    st.session_state.student_history = None
+    st.session_state.student_history_user = None
+    st.session_state.student_recs_stale = True
+    st.rerun(scope="fragment")
+
+
+def open_course(uid, course):
+    cid = str(course.get("course_id") or "")
+    if not _fetch_student_history(uid):
+        return
+    history = st.session_state.student_history or {}
+    saved = next((item for item in (history.get("consulted", [])
+                                  + history.get("recommended_not_consumed", []))
+                  if str(item["course_id"]) == cid), {})
+    st.session_state.active_course = {
+        **course, **saved, "course_id": cid, "notice": None,
+    }
+    course_dialog(uid)
+
+
+@st.dialog("Votre cours", width="medium")
+def course_dialog(uid):
+    item = st.session_state.active_course
+    cid = item["course_id"]
+    st.subheader(item.get("course_name") or _course_title(item))
+    st.caption("Toutes vos actions sont enregistrées ici. Fermez cette fenêtre quand vous avez terminé.")
+    status = []
+    if item.get("clicked"):
+        status.append("Consulté")
+    if item.get("completed"):
+        status.append("Terminé")
+    if item.get("rating"):
+        status.append(f"Votre note : {item['rating']}/5")
+    if status:
+        st.markdown(" · ".join(status))
+    if item.get("notice"):
+        st.success(item["notice"])
+    description = item.get("about") or item.get("description")
+    if description:
+        with st.expander("À propos du cours"):
+            st.write(description)
+    st.caption("Fiche du catalogue · Aucun lien externe vérifié.")
+    consult, complete = st.columns(2)
+    with consult:
+        if st.button("Consultation enregistrée" if item.get("clicked") else "Consulter ce cours",
+                     key=f"read_{uid}_{cid}", type="primary", width="stretch",
+                     disabled=bool(item.get("clicked"))):
+            with st.spinner("Enregistrement…"):
+                if send_implicit_event(uid, cid, "click"):
+                    _course_saved(item, "Consultation enregistrée. Vous pouvez continuer ici.", clicked=True)
+    with complete:
+        if st.button("Cours terminé" if item.get("completed") else "Je l'ai terminé",
+                     key=f"finish_{uid}_{cid}", width="stretch",
+                     disabled=bool(item.get("completed"))):
+            with st.spinner("Enregistrement…"):
+                if send_implicit_event(uid, cid, "completion", 1):
+                    _course_saved(item, "Cours terminé ! Vous pouvez aussi donner votre avis.", completed=True)
+    rating_form(uid, cid, item, "dialog")
+    with st.expander("Mesurer mon temps de consultation"):
+        st.caption("Le chronomètre mesure cette fiche uniquement. Pause après 60 s sans activité. Arrêtez-le avant de fermer la fenêtre.")
+        clock = clock_widget(key=f"clock_{uid}_{cid}", on_duration_change=lambda: None)
+        if clock.duration:
+            with st.spinner("Enregistrement…"):
+                if send_implicit_event(uid, cid, "view_time", clock.duration):
+                    _course_saved(item, "Durée de consultation enregistrée.",
+                                  view_seconds=item.get("view_seconds", 0) + clock.duration)
+        st.caption(f"{item.get('view_seconds', 0):g} s enregistrées")
+    if st.button("Fermer", key="close_course", width="stretch"):
+        st.rerun()
 
 
 def rating_form(uid, cid, item, area):
@@ -1832,11 +1885,15 @@ def rating_form(uid, cid, item, area):
                             key="stars_" + key)
         comment = st.text_input("Commentaire (facultatif)", item.get("comment") or "",
                                 max_chars=300, key="comment_" + key)
-        if st.form_submit_button("Modifier mon évaluation" if previous else "Enregistrer mon évaluation"):
+        if st.form_submit_button("Modifier mon évaluation" if previous else "Enregistrer mon évaluation",
+                                 type="primary", width="stretch"):
             if stars is None:
                 st.warning("Sélectionnez une note de 1 à 5 étoiles.")
-            elif submit_feedback(uid, cid, stars+1, comment):
-                open_history(cid, "Évaluation enregistrée.")
+            else:
+                with st.spinner("Enregistrement de votre avis…"):
+                    if submit_feedback(uid, cid, stars+1, comment):
+                        _course_saved(item, "Évaluation enregistrée. Merci pour votre avis !",
+                                      rating=stars+1, comment=comment.strip())
 
 
 clock_widget = st.components.v2.component("sie_active_clock", html="""
@@ -1891,16 +1948,8 @@ def learning_card(uid, items):
         st.subheader(item.get("course_name") or cid)
         st.caption(("Terminé" if item.get("completed") else "En cours") +
                    f" · {item.get('last_activity_at')} · {item.get('view_seconds',0)} s enregistrées")
-        if item.get("about"):
-            st.text(item["about"])
-        st.caption("Fiche du catalogue · Aucun lien externe vérifié. Le chronomètre mesure cette fiche uniquement. Pause après 60 s sans activité. Arrêtez-le avant de changer de page.")
-        clock = clock_widget(key=f"clock_{uid}_{cid}", on_duration_change=lambda: None)
-        if clock.duration and send_implicit_event(uid,cid,"view_time",clock.duration):
-            open_history(cid, "Durée de consultation enregistrée.")
-        if not item.get("completed") and st.button("Je l'ai terminé", key=f"finish_{uid}_{cid}"):
-            if send_implicit_event(uid,cid,"completion",1):
-                open_history(cid,"Cours terminé. Souhaitez-vous le noter ?")
-        rating_form(uid,cid,item,"history")
+        if st.button("Ouvrir le cours", key=f"learning_{uid}_{cid}", type="primary"):
+            open_course(uid, item)
 
 
 def practice(uid):
@@ -2057,6 +2106,8 @@ def _render_student_home(user_id):
             "Ce filtre masque uniquement certains cours de la liste ; "
             "il ne modifie pas le niveau de diversité."
         )
+        if st.session_state.student_recs_stale:
+            st.caption("Votre activité est enregistrée. Cliquez sur Actualiser pour renouveler la sélection de cours.")
 
     visible_courses = [
         course for course in recommendations
@@ -2339,7 +2390,7 @@ def _render_student_history(user_id):
                 )
 
                 if st.button("Ouvrir la fiche et noter",key=f"reopen_{user_id}_{course_id}"):
-                    open_history(course_id,"Fiche sélectionnée.")
+                    open_course(user_id, item)
 
     with evaluated_tab:
         if not evaluated:
@@ -2383,7 +2434,7 @@ def _render_student_history(user_id):
                 )
 
                 if st.button("Modifier cette note",key=f"edit_history_{user_id}_{course_id}"):
-                    open_history(course_id,"Vous pouvez modifier votre note et votre commentaire.")
+                    open_course(user_id, item)
 
     with recommended_tab:
         if not recommended:
@@ -2415,6 +2466,8 @@ def _render_student_history(user_id):
                     '</div>',
                     unsafe_allow_html=True,
                 )
+                if st.button("Ouvrir le cours", key=f"unread_{user_id}_{course_id}"):
+                    open_course(user_id, item)
 
 
 def _render_student_profile(user_id):

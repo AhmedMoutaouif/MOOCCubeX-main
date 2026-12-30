@@ -65,10 +65,12 @@ with tempfile.TemporaryDirectory() as directory:
             page.set_default_timeout(18000)
             try:
                 login(page,"demo_sie",password)
-                page.get_by_role("button",name="Consulter ce cours").first.click()
+                page.get_by_role("button",name="Ouvrir le cours").first.click()
+                page.get_by_role("button",name="Consulter ce cours").click()
                 page.get_by_text("Fiche du catalogue",exact=False).first.wait_for()
                 page.get_by_role("button",name="Je l'ai terminé").first.click()
-                page.get_by_text("Souhaitez-vous le noter",exact=False).first.wait_for()
+                page.get_by_text("Cours terminé !",exact=False).first.wait_for()
+                page.get_by_text("Mesurer mon temps de consultation", exact=True).click()
                 time.sleep(1)
                 page.get_by_text("Démarrer le chronomètre", exact=True).first.click()
                 page.wait_for_timeout(2400)
@@ -83,6 +85,7 @@ with tempfile.TemporaryDirectory() as directory:
                     buttons.nth(4).click()
                     page.get_by_role("button",name="Enregistrer mon évaluation").first.click()
                     page.get_by_role("button",name="Modifier mon évaluation").first.wait_for()
+                page.get_by_role("button", name="Fermer", exact=True).click()
                 page.get_by_text("Mini-quiz thématique",exact=False).first.click()
                 page.get_by_text("1/6",exact=True).first.wait_for()
                 for label in ["1/6","7","1/4"]:

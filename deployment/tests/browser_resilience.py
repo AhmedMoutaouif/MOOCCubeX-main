@@ -78,14 +78,14 @@ def main():
                 page.get_by_label("Mot de passe", exact=True).fill(password)
                 started = time.perf_counter()
                 page.get_by_role("button", name="Se connecter", exact=True).click()
-                page.get_by_role("button", name="Consulter ce cours").first.wait_for()
+                page.get_by_role("button", name="Ouvrir le cours").first.wait_for()
                 print("Login to recommendations (local seconds):", round(time.perf_counter() - started, 3))
                 assert "token=" not in page.url
                 token = page.evaluate("sessionStorage.getItem('mooccubex:/:token')")
                 assert token
                 started = time.perf_counter()
                 page.reload()
-                page.get_by_role("button", name="Consulter ce cours").first.wait_for()
+                page.get_by_role("button", name="Ouvrir le cours").first.wait_for()
                 print("Reload to recommendations (local seconds):", round(time.perf_counter() - started, 3))
                 assert not page.get_by_role("button", name="Se connecter", exact=True).count()
                 # A separate tab must not inherit another student's session.
