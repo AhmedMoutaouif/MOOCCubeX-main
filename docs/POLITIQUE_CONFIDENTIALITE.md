@@ -135,8 +135,11 @@ effacer celui de n'importe quel étudiant sur demande.
 - Jetons de session **Bearer** opaques, expiration **24 h**, invalidation à la
   déconnexion et révocation des autres sessions lors d'un changement de mot de
   passe.
-- **Aucun jeton dans les URL** : la session reste côté serveur
-  (`st.session_state`), un rechargement de page exige une reconnexion.
+- **Aucun jeton dans les URL** : un jeton opaque est conservé dans le
+  `sessionStorage` de l'onglet pour restaurer la connexion après actualisation.
+  Aucun mot de passe n'y est enregistré. L'API vérifie la session et le rôle
+  avant de restaurer le profil ; la déconnexion révoque le jeton et efface
+  ce stockage. La session reste limitée à 24 heures.
 - **Isolation des rôles** : les routes `/admin/*` sont réservées aux
   administrateurs (403 pour un étudiant) ; un étudiant n'accède qu'à ses
   propres données ; le rôle est revérifié à chaque requête.

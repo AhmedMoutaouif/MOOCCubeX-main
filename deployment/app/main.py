@@ -9,6 +9,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Query, Depends, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
 
 from app.services.recommender import (
     recommender,
@@ -48,7 +49,10 @@ from app.schemas.events import EventCreate, IMPLICIT_EVENT_TYPES
 from app.database.db import (
     get_connection,
     init_db,
-    create_user,
+    create_registered_student,
+    RegistrationConflict,
+    get_registration_request,
+    registration_fingerprint,
     get_user,
     set_user_password,
     generate_internal_id,
@@ -57,7 +61,6 @@ from app.database.db import (
     set_student_themes,
     get_student_themes,
     set_student_cohort,
-    set_student_profile,
     get_student_by_email,
     get_student_account,
     set_must_change_password,
@@ -66,6 +69,7 @@ from app.database.db import (
     get_user_interaction_signals,
     get_user_history_summary,
     get_assignment,
+    get_recommendation_revision,
     log_event,
     log_exposures,
     get_demo_user_ids,
@@ -171,29 +175,15 @@ def _demo_filter(demo_ids):
 
 _CACHE = {}
 _CACHE_LOCK = threading.Lock()
+_RECOMMENDATION_LOCKS = [threading.Lock() for _ in range(64)]
 _CACHE_TTL_SECONDS = 300.0
 _CACHE_MAX_ENTRIES = 5000
 _CACHE_STATS = {"hits": 0, "misses": 0, "invalidations": 0}
 
 
-def _profile_signature(user_id):
-    """Signature du profil pertinente pour la personnalisation (themes)."""
-
-    try:
-        return tuple(sorted(get_student_themes(user_id) or ()))
-
-    except Exception:
-        return ()
-
-
-def _cache_key(user_id, model_name, top_k, lambda_param):
-    return (
-        user_id,
-        model_name,
-        int(top_k),
-        round(float(lambda_param), 4),
-        _profile_signature(user_id),
-    )
+def _cache_key(user_id, model_name, top_k, lambda_param, themes, revision):
+    return (user_id, model_name, int(top_k), round(float(lambda_param), 4),
+            tuple(sorted(themes)), revision)
 
 
 def _cache_get(key):
@@ -356,7 +346,8 @@ async def log_requests(request: Request, call_next):
     duration_ms = (time.perf_counter() - start) * 1000
 
     try:
-        log_event(
+        await run_in_threadpool(
+            log_event,
             user_id=None,
             event_type="api_request",
             latency_ms=round(duration_ms, 3),
@@ -475,12 +466,9 @@ def register(payload: RegisterRequest):
             detail="Adresse email invalide."
         )
 
-    if get_student_by_email(email) is not None:
-
-        raise HTTPException(
-            status_code=409,
-            detail="Un compte existe déjà avec cet email."
-        )
+    retry = _registration_retry(payload)
+    if retry is not None:
+        return retry
 
     # --- Gestion de l'identifiant (option B : inscription libre) ---
     # Un etudiant reel ne se voit jamais attribuer l'identifiant d'un
@@ -500,13 +488,6 @@ def register(payload: RegisterRequest):
                 )
             )
 
-        if get_user(requested_id) is not None:
-
-            raise HTTPException(
-                status_code=409,
-                detail="Un compte existe déjà avec cet identifiant."
-            )
-
         internal_id = generate_internal_id()
         user_id = requested_id
 
@@ -515,36 +496,31 @@ def register(payload: RegisterRequest):
         internal_id = generate_internal_id()
         user_id = internal_id
 
-    created = create_user(
-        user_id,
-        hash_password(payload.password),
-        role="student",
-        internal_id=internal_id
-    )
-
-    if not created:
-
-        raise HTTPException(
-            status_code=409,
-            detail="Un compte existe déjà avec cet identifiant."
+    try:
+        create_registered_student(
+            user_id, internal_id, hash_password(payload.password), payload
         )
+    except RegistrationConflict as exc:
+        retry = _registration_retry(payload)
+        if retry is not None:
+            return retry
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
-    # Enregistrement du consentement de l'etudiant
-    set_student_consent(user_id, True)
+    return _registration_response(payload, user_id, internal_id)
 
-    # Enregistrement des themes d'onboarding
-    set_student_themes(user_id, themes)
 
-    # Enregistrement de la cohorte (avant l'affectation : elle y est reprise)
-    set_student_cohort(user_id, cohort)
+def _registration_retry(payload):
+    previous = get_registration_request(payload.request_id)
+    if previous is None:
+        return None
+    if (previous["fingerprint"] != registration_fingerprint(payload)
+            or previous["role"] != "student"
+            or not verify_password(payload.password, previous["password_hash"])):
+        raise HTTPException(status_code=409, detail="Cette tentative d'inscription a d\u00e9j\u00e0 \u00e9t\u00e9 utilis\u00e9e. Connectez-vous ou recommencez le formulaire.")
+    return _registration_response(payload, previous["user_id"], previous["internal_id"])
 
-    # Enregistrement de l'identite (nom, prenom, email)
-    set_student_profile(user_id, first_name, last_name, email)
 
-    # Consentement + themes + identite renseignes : inscription libre = compte
-    # participant REEL (horodate pour la periode de campagne / monitoring P6).
-    activate_student_account(user_id)
-
+def _registration_response(payload, user_id, internal_id):
     # Affectation de l'etudiant a un groupe de l'experience A/B
     # (version courante `exp_campaign_v1`, cohorte declaree reprise
     # automatiquement). Convention : A = popularite (temoin), B = hybride.
@@ -562,11 +538,11 @@ def register(payload: RegisterRequest):
         "model": assignment["model_name"],
         "experiment_version": assignment["experiment_version"],
         "cohort": assignment["cohort"],
-        "first_name": first_name,
-        "last_name": last_name,
-        "email": email,
-        "themes": themes,
-        "needs_interest_selection": len(themes) < MIN_THEMES,
+        "first_name": payload.first_name,
+        "last_name": payload.last_name,
+        "email": payload.email,
+        "themes": list(dict.fromkeys(payload.themes)),
+        "needs_interest_selection": len(set(payload.themes)) < MIN_THEMES,
     }
 
 
@@ -963,75 +939,38 @@ def get_recommendations(
     # Themes choisis par l'etudiant lors de l'onboarding
     student_themes = get_student_themes(user_id)
 
-    # Cours deja consultes : exclus des recommandations (cold-start inclus)
-    consumed_courses = get_user_consumed_courses(user_id)
-
-    # Profil dynamique issu des interactions REELLES (Phase 4) : ponderation
-    # des clics / temps de visionnage / completions / evaluations, positives et
-    # negatives. Permet le fold-in MF pour les comptes STU_ sans embedding.
-    interaction_profile = get_user_interaction_signals(user_id)
-
     try:
         start = time.perf_counter()
-
-        # Cache Top-K : cle = (user, modele, top_k, lambda, profil).
-        cache_key = _cache_key(user_id, model_name, top_k, lambda_param)
-        cached = _cache_get(cache_key)
-
-        if cached is not None:
-            # Copie defensive : l'objet en cache ne doit jamais etre mute.
+        revision = get_recommendation_revision(user_id)
+        cache_key = _cache_key(user_id, model_name, top_k, lambda_param,
+                               student_themes, revision)
+        # Coalesce simultaneous requests without serializing all students.
+        with _RECOMMENDATION_LOCKS[hash(user_id) % len(_RECOMMENDATION_LOCKS)]:
+            cached = _cache_get(cache_key)
+            served_from_cache = cached is not None
+            if cached is None:
+                results, strategy_meta = recommender.recommend_with_meta(
+                    user_id=user_id,
+                    model_name=model_name,
+                    top_k=top_k,
+                    lambda_param=lambda_param,
+                    themes=student_themes,
+                    exclude_course_ids=get_user_consumed_courses(user_id),
+                    interaction_profile=get_user_interaction_signals(user_id),
+                )
+                diversity_ild = recommender.intra_list_diversity(
+                    [course["course_id"] for course in results]
+                )
+                cached = ([dict(course) for course in results], strategy_meta, diversity_ild)
+                _cache_set(cache_key, cached)
             results = [dict(course) for course in cached[0]]
-            strategy_meta = cached[1]
-            served_from_cache = True
-        else:
-            results, strategy_meta = recommender.recommend_with_meta(
-                user_id=user_id,
-                model_name=model_name,
-                top_k=top_k,
-                lambda_param=lambda_param,
-                themes=student_themes,
-                exclude_course_ids=consumed_courses,
-                interaction_profile=interaction_profile
-            )
-            _cache_set(
-                cache_key,
-                ([dict(course) for course in results], strategy_meta)
-            )
-            served_from_cache = False
+            strategy_meta, diversity_ild = cached[1:]
 
         latency_ms = (time.perf_counter() - start) * 1000
-
-        conn = get_connection()
-
-        try:
-            cursor = conn.cursor()
-
-            for course in results:
-
-                field = course.get("field")
-
-                if field is None or (
-                    isinstance(field, float) and field != field
-                ):
-                    course["field"] = "Non renseigné"
-
-                cursor.execute(
-                    """
-                    INSERT INTO recommendations
-                    (user_id, course_id, score)
-                    VALUES (?, ?, ?)
-                    """,
-                    (
-                        user_id,
-                        course["course_id"],
-                        course["score"]
-                    )
-                )
-
-            conn.commit()
-
-        finally:
-            conn.close()
+        for course in results:
+            field = course.get("field")
+            if field is None or (isinstance(field, float) and field != field):
+                course["field"] = "Non renseign\u00e9"
 
         # Journalisation des recommandations reellement exposees (avec latence,
         # mode cold-start et strategie reellement appliquee)
@@ -1043,7 +982,8 @@ def get_recommendations(
             latency_ms=round(latency_ms, 3),
             cold_start=strategy_meta["cold_start"],
             strategy=strategy_meta["strategy"],
-            cache_hit=served_from_cache
+            cache_hit=served_from_cache,
+            save_recommendations=True,
         )
 
         return {
@@ -1075,9 +1015,7 @@ def get_recommendations(
             "cache_hit": served_from_cache,
             # Perimetre pedagogique/linguistique M2 SIE applique (identique A/B).
             "pedagogical_filter": strategy_meta.get("pedagogical_filter"),
-            "diversity_ild": recommender.intra_list_diversity(
-                [course["course_id"] for course in results]
-            ),
+            "diversity_ild": diversity_ild,
             "recommendations": results
         }
 

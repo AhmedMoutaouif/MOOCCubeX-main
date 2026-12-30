@@ -1,4 +1,6 @@
 import os
+import hashlib
+import json
 import re
 import secrets
 import sqlite3
@@ -175,6 +177,15 @@ def init_db():
 
     # Sessions actives (jetons d'authentification)
     cursor.execute("""
+        CREATE TABLE IF NOT EXISTS registration_requests (
+            request_id TEXT PRIMARY KEY,
+            user_id TEXT UNIQUE NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+            fingerprint TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+    cursor.execute("""
         CREATE TABLE IF NOT EXISTS sessions (
             token TEXT PRIMARY KEY,
             user_id TEXT NOT NULL,
@@ -275,6 +286,12 @@ def init_db():
         CREATE INDEX IF NOT EXISTS idx_events_user
         ON events(user_id)
     """)
+    cursor.execute("""CREATE INDEX IF NOT EXISTS idx_events_user_type_id
+                      ON events(user_id, event_type, id)""")
+    cursor.execute("""CREATE INDEX IF NOT EXISTS idx_recommendations_user
+                      ON recommendations(user_id, created_at)""")
+    cursor.execute("""CREATE INDEX IF NOT EXISTS idx_sessions_user
+                      ON sessions(user_id)""")
 
     # Feature store leger : features precompute par entite (user / course)
     # `version` : version du jeu de features (permet de tracer / invalider un
@@ -735,6 +752,79 @@ def create_user(
 
         return True
 
+    finally:
+        conn.close()
+
+
+class RegistrationConflict(ValueError):
+    """An email or account identifier was claimed by another registration."""
+
+
+def registration_fingerprint(profile):
+    # Passwords are never stored in the retry metadata, even as fast hashes.
+    data = profile.model_dump(mode="json", exclude={"password", "request_id"})
+    return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
+
+
+def get_registration_request(request_id):
+    if request_id is None:
+        return None
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            """SELECT u.user_id, u.internal_id, u.password_hash, u.role, r.fingerprint
+               FROM registration_requests r JOIN users u ON u.user_id = r.user_id
+               WHERE r.request_id = ?""", (str(request_id),)
+        ).fetchone()
+        return dict(row) if row is not None else None
+    finally:
+        conn.close()
+
+
+def create_registered_student(user_id, internal_id, password_hash, profile):
+    """Save a validated registration in one transaction, including its profile.
+
+    The unique email index arbitrates concurrent requests; a rejected profile
+    must roll back the users row as well.
+    """
+    from app.schemas.auth import RegisterRequest
+
+    profile = RegisterRequest.model_validate(profile)
+    conn = get_connection()
+    try:
+        conn.execute(
+            """INSERT INTO users (user_id, password_hash, role, internal_id)
+               VALUES (?, ?, 'student', ?)""",
+            (user_id, password_hash, internal_id),
+        )
+        conn.execute(
+            """INSERT INTO students
+               (user_id, first_name, last_name, email, consent, cohort,
+                account_type, must_change_password, activated_at)
+               VALUES (?, ?, ?, ?, 1, ?, 'real', 0, CURRENT_TIMESTAMP)""",
+            (user_id, profile.first_name, profile.last_name, profile.email, profile.cohort),
+        )
+        for theme in dict.fromkeys(profile.themes):
+            conn.execute(
+                "INSERT INTO student_themes (user_id, theme) VALUES (?, ?)",
+                (user_id, theme),
+            )
+        if profile.request_id is not None:
+            conn.execute(
+                """INSERT INTO registration_requests (request_id, user_id, fingerprint)
+                   VALUES (?, ?, ?)""",
+                (str(profile.request_id), user_id, registration_fingerprint(profile)),
+            )
+        conn.commit()
+    except Exception as exc:
+        conn.rollback()
+        if (getattr(exc, "sqlstate", None) == "23505"
+                or getattr(exc, "sqlite_errorcode", None) in (
+                    sqlite3.SQLITE_CONSTRAINT_UNIQUE, sqlite3.SQLITE_CONSTRAINT_PRIMARYKEY)):
+            raise RegistrationConflict(
+                "Un compte existe déjà avec cet email ou cet identifiant."
+            ) from exc
+        raise
     finally:
         conn.close()
 
@@ -1326,9 +1416,9 @@ def get_session(token):
 
         row = cursor.execute(
             """
-            SELECT user_id, role, expires_at
-            FROM sessions
-            WHERE token = ?
+            SELECT s.user_id, s.role, s.expires_at, u.role AS current_role
+            FROM sessions s LEFT JOIN users u ON u.user_id = s.user_id
+            WHERE s.token = ?
             """,
             (token,)
         ).fetchone()
@@ -1344,7 +1434,9 @@ def get_session(token):
         if expires_at is not None and expires_at.tzinfo is None:
             expires_at = expires_at.replace(tzinfo=timezone.utc)
 
-        if expires_at is None or expires_at < datetime.now(timezone.utc):
+        if (expires_at is None or expires_at <= datetime.now(timezone.utc)
+                or row["role"] not in ("student", "admin")
+                or row["current_role"] != row["role"]):
             cursor.execute(
                 "DELETE FROM sessions WHERE token = ?",
                 (token,)
@@ -1465,6 +1557,20 @@ def get_assignment(user_id):
 
         return dict(row) if row is not None else None
 
+    finally:
+        conn.close()
+
+
+def get_recommendation_revision(user_id):
+    """Shared cache revision, including changes made by other API workers."""
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            """SELECT MAX(id) AS revision FROM events WHERE user_id = ?
+               AND event_type IN ('click', 'view_time', 'completion', 'feedback')""",
+            (user_id,),
+        ).fetchone()
+        return row["revision"] or 0
     finally:
         conn.close()
 
@@ -1851,7 +1957,8 @@ def log_exposures(
     latency_ms=None,
     cold_start=0,
     strategy=None,
-    cache_hit=None
+    cache_hit=None,
+    save_recommendations=False
 ):
     """Journalise en lot les recommandations reellement exposees.
 
@@ -1868,6 +1975,12 @@ def log_exposures(
     conn = get_connection()
 
     try:
+        if save_recommendations:
+            conn.executemany(
+                """INSERT INTO recommendations (user_id, course_id, score)
+                   VALUES (?, ?, ?)""",
+                [(user_id, item["course_id"], item["score"]) for item in items],
+            )
         conn.executemany(
             """
             INSERT INTO events

@@ -112,22 +112,8 @@ def get_current_user(
             detail="Session invalide ou expirée."
         )
 
-    # Isolation des roles : le role effectif est revalide contre le compte
-    # utilisateur a chaque requete (un role modifie revoque la session).
-    user = get_user(session["user_id"])
-
-    if (
-        user is None
-        or user.get("role") != session["role"]
-        or session["role"] not in ("student", "admin")
-    ):
-        delete_session(token)
-        raise HTTPException(
-            status_code=401,
-            detail="Session invalide ou expirée."
-        )
-
-    session["role"] = user["role"]
+    # get_session validates expiry, account existence and the current role
+    # in one joined query. Revocation is still checked on every request.
     session["token"] = token
 
     return session

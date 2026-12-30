@@ -2,6 +2,14 @@ import uuid
 import html as html_lib
 import os
 import re
+import sys
+from pathlib import Path
+
+# Support both root and deployment-directory Streamlit launches.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from app.schemas.auth import RegisterRequest
+from frontend.browser_session import browser_session
+from pydantic import ValidationError
 
 import streamlit as st
 import requests
@@ -727,6 +735,8 @@ html, body, .stApp {
 
 DEFAULT_STATE = {
     "token": None,
+    "registration_pending": None,
+    "registration_error": None,
     "user_id": None,
     "internal_id": None,
     "role": None,
@@ -778,8 +788,8 @@ def strip_legacy_token_from_url():
     """Retire un eventuel jeton herite de l'URL.
 
     Aucun jeton n'est ecrit dans l'URL : la session vit uniquement dans
-    `st.session_state` cote serveur. Un rechargement de page demande une
-    reconnexion (pas de jeton en clair dans l'historique/les journaux).
+    le stockage de session de l'onglet pour permettre son actualisation.
+    L'API valide toujours la session avant de restaurer le profil.
     """
 
     if st.query_params.get("token") is not None:
@@ -787,6 +797,26 @@ def strip_legacy_token_from_url():
 
 
 strip_legacy_token_from_url()
+
+
+def api_request(method, url, **kwargs):
+    client = st.session_state.get("_http_client")
+    if client is None:
+        client = requests.Session()
+        st.session_state._http_client = client
+    response = client.request(method, url, **kwargs)
+    if response.status_code == 401 and st.session_state.get("token"):
+        try:
+            reason = response.json().get("detail")
+        except ValueError:
+            reason = None
+        if reason in ("Session invalide ou expir\u00e9e.", "Authentification requise."):
+            for key in list(st.session_state.keys()):
+                del st.session_state[key]
+            client.close()
+            st.session_state.browser_command = {"action": "clear", "nonce": str(uuid.uuid4())}
+            st.rerun()
+    return response
 
 
 def auth_headers():
@@ -799,7 +829,7 @@ def is_authenticated():
 
 def logout():
     try:
-        requests.post(
+        api_request("POST",
             f"{API_URL}/auth/logout",
             headers=auth_headers(),
             timeout=15
@@ -807,9 +837,13 @@ def logout():
     except requests.RequestException:
         pass
 
+    client = st.session_state.get("_http_client")
+    if client is not None:
+        client.close()
     for key in list(st.session_state.keys()):
         del st.session_state[key]
 
+    st.session_state.browser_command = {"action": "clear", "nonce": str(uuid.uuid4())}
     st.rerun()
 
 
@@ -818,26 +852,20 @@ def logout():
 # =====================================================
 
 @st.cache_data(ttl=3600)
+def _cached_theme_catalog():
+    response = requests.get(f"{API_URL}/themes", timeout=(3, 15))
+    response.raise_for_status()
+    data = response.json()
+    return ({t["value"]: t["label"] for t in data["themes"]},
+            data["min_themes"], data["max_themes"])
+
+
 def load_theme_catalog():
-    """Recupere les themes disponibles pour l'onboarding."""
-
+    # Cache successful responses only: an outage must not hide themes for an hour.
     try:
-        response = requests.get(f"{API_URL}/themes", timeout=30)
-
-        if response.status_code == 200:
-
-            data = response.json()
-
-            return (
-                {t["value"]: t["label"] for t in data["themes"]},
-                data["min_themes"],
-                data["max_themes"]
-            )
-
-    except requests.RequestException:
-        pass
-
-    return {}, 3, 5
+        return _cached_theme_catalog()
+    except (requests.RequestException, KeyError, ValueError):
+        return {}, 3, 5
 
 
 # =====================================================
@@ -857,7 +885,7 @@ def submit_feedback(user_id, course_id, rating, comment=None):
     )
 
     try:
-        response = requests.post(
+        response = api_request("POST",
             f"{API_URL}/feedback",
             json={
                 "user_id": user_id,
@@ -905,7 +933,7 @@ def submit_feedback(user_id, course_id, rating, comment=None):
 def send_implicit_event(user_id, course_id, event_type, value=None):
 
     try:
-        response = requests.post(
+        response = api_request("POST",
             f"{API_URL}/events",
             json={
                 "user_id": user_id,
@@ -1002,9 +1030,13 @@ def _badge_html(label, css_class="mc-badge-muted"):
     )
 
 
-def _apply_auth_payload(data, from_register=False):
+def _apply_auth_payload(data, from_register=False, persist=True):
     """Memorise la session apres une connexion ou une inscription reussie."""
 
+    if persist:
+        st.session_state.browser_command = {
+            "action": "write", "token": data.get("token"), "nonce": str(uuid.uuid4())
+        }
     st.session_state.token = data.get("token")
     st.session_state.user_id = data.get("user_id")
     st.session_state.internal_id = data.get("internal_id")
@@ -1061,6 +1093,42 @@ def _apply_auth_payload(data, from_register=False):
             + "Choisissez vos centres d'intérêt pour recevoir vos "
             "premières recommandations."
         )
+
+
+def sync_browser_session():
+    command = st.session_state.setdefault(
+        "browser_command", {"action": "read", "nonce": str(uuid.uuid4())}
+    )
+    result = browser_session(command)
+    if not result or result.get("nonce") != command["nonce"]:
+        st.caption("Pr\u00e9paration de votre session\u2026")
+        st.stop()
+    if st.session_state.get("browser_seen_nonce") == command["nonce"]:
+        return
+    st.session_state.registration_request_id = result.get("registration_id") or str(uuid.uuid4())
+    if command["action"] == "read" and result.get("token"):
+        token = result["token"]
+        try:
+            response = api_request("GET",
+                f"{API_URL}/auth/me", headers={"Authorization": f"Bearer {token}"},
+                timeout=(3, 20),
+            )
+        except requests.RequestException:
+            st.warning("Le serveur est temporairement indisponible. Votre session est conserv\u00e9e.")
+            if st.button("R\u00e9essayer", key="restore_retry"):
+                st.rerun()
+            st.stop()
+        if response.status_code == 200:
+            _apply_auth_payload({**response.json(), "token": token}, persist=False)
+        elif response.status_code == 401:
+            st.session_state.browser_command = {"action": "clear", "nonce": str(uuid.uuid4())}
+            st.rerun()
+        else:
+            st.warning("Impossible de restaurer la session pour le moment.")
+            if st.button("R\u00e9essayer", key="restore_retry"):
+                st.rerun()
+            st.stop()
+    st.session_state.browser_seen_nonce = command["nonce"]
 
 
 def render_auth_page():
@@ -1133,7 +1201,7 @@ def render_auth_page():
                         )
                     else:
                         try:
-                            response = requests.post(
+                            response = api_request("POST",
                                 f"{API_URL}/auth/login",
                                 json={
                                     "user_id": identifier_value,
@@ -1176,10 +1244,11 @@ def render_auth_page():
 
                 with st.form("register_form", border=False):
 
+                    st.caption("* Champs obligatoires. Le consentement est également obligatoire.")
                     name_col1, name_col2 = st.columns(2)
                     with name_col1:
                         first_name_input = st.text_input(
-                            "Prénom",
+                            "Prénom *",
                             key="reg_first_name",
                             placeholder="Votre prénom",
                             max_chars=100,
@@ -1187,7 +1256,7 @@ def render_auth_page():
                         )
                     with name_col2:
                         last_name_input = st.text_input(
-                            "Nom",
+                            "Nom *",
                             key="reg_last_name",
                             placeholder="Votre nom",
                             max_chars=100,
@@ -1195,7 +1264,7 @@ def render_auth_page():
                         )
 
                     email_input = st.text_input(
-                        "Adresse email",
+                        "Adresse email *",
                         key="reg_email",
                         placeholder="prenom.nom@exemple.com",
                         max_chars=254,
@@ -1218,21 +1287,21 @@ def render_auth_page():
                         )
 
                     st.caption(
-                        "Mot de passe : 6 caractères minimum. Les chiffres, "
+                        "Mot de passe : 8 à 128 caractères. Les chiffres, "
                         "les lettres et les caractères spéciaux sont acceptés."
                     )
 
                     password_col1, password_col2 = st.columns(2)
                     with password_col1:
                         register_password = st.text_input(
-                            "Mot de passe",
+                            "Mot de passe *",
                             key="reg_password",
                             type=register_type,
                             autocomplete="new-password",
                         )
                     with password_col2:
                         register_confirm = st.text_input(
-                            "Confirmer le mot de passe",
+                            "Confirmer le mot de passe *",
                             key="reg_password_confirm",
                             type=register_type,
                             autocomplete="new-password",
@@ -1257,6 +1326,7 @@ def render_auth_page():
                         "Créer mon compte",
                         type="primary",
                         width="stretch",
+                        disabled=st.session_state.registration_pending is not None,
                     )
 
                 if register_submitted:
@@ -1275,74 +1345,60 @@ def render_auth_page():
                         else str(register_confirm or "")
                     )
 
-                    if not first_value or not last_value:
-                        st.error(
-                            "Le prénom et le nom sont obligatoires."
+                    errors = []
+                    if password_value != confirm_value:
+                        errors.append("Les deux mots de passe ne correspondent pas.")
+                    try:
+                        registration = RegisterRequest(
+                            request_id=st.session_state.registration_request_id,
+                            first_name=first_value,
+                            last_name=last_value,
+                            email=email_value,
+                            password=password_value,
+                            consent=consent,
+                            user_id=custom_id_input,
+                            cohort=None if cohort_label == "Non renseignée" else cohort_label,
+                            themes=[],
                         )
-                    elif not _EMAIL_RE.match(email_value):
-                        st.error("Veuillez saisir une adresse email valide.")
-                    elif len(password_value) < 6:
-                        st.error(
-                            "Le mot de passe doit contenir au moins "
-                            "6 caractères."
-                        )
-                    elif password_value != confirm_value:
-                        st.error(
-                            "Les deux mots de passe ne correspondent pas."
-                        )
-                    elif not consent:
-                        st.error(
-                            "Le consentement est obligatoire pour créer "
-                            "votre compte."
-                        )
+                    except ValidationError as exc:
+                        labels = {"first_name": "Prénom", "last_name": "Nom",
+                                  "email": "Email", "password": "Mot de passe",
+                                  "user_id": "Identifiant", "consent": "Consentement"}
+                        for error in exc.errors():
+                            field = error["loc"][0]
+                            message = error["msg"].removeprefix("Value error, ")
+                            errors.append(f"{labels.get(field, field)} : {message}")
+                    if errors:
+                        for message in errors:
+                            st.error(message)
                     else:
-                        payload = {
-                            "first_name": first_value,
-                            "last_name": last_value,
-                            "email": email_value,
-                            "password": password_value,
-                            "consent": True,
-                            "themes": [],
-                            "cohort": (
-                                None if cohort_label == "Non renseignée"
-                                else cohort_label
-                            ),
-                        }
-                        custom_user_id = (custom_id_input or "").strip()
-                        if custom_user_id:
-                            payload["user_id"] = custom_user_id
+                        st.session_state.registration_pending = registration.model_dump(mode="json")
+                        st.session_state.registration_error = None
+                        st.rerun()
 
-                        try:
-                            response = requests.post(
-                                f"{API_URL}/auth/register",
-                                json=payload,
-                                timeout=30,
+                if st.session_state.registration_error:
+                    st.error(st.session_state.registration_error)
+                if st.session_state.registration_pending is not None:
+                    payload = st.session_state.registration_pending
+                    try:
+                        with st.spinner("Cr\u00e9ation du compte en cours\u2026 Un seul clic suffit."):
+                            response = api_request("POST",
+                                f"{API_URL}/auth/register", json=payload, timeout=(3, 45),
                             )
-
-                            if response.status_code == 200:
-                                data = response.json()
-                                _apply_auth_payload(data, from_register=True)
-                                st.session_state.needs_interest_selection = True
-                                st.session_state.onboarding_notice = (
-                                    f"Bienvenue {first_value} ! Choisissez "
-                                    "maintenant vos centres d'intérêt pour "
-                                    "recevoir vos premières recommandations."
-                                )
-                                st.rerun()
-
-                            st.error(
-                                _api_error(
-                                    response,
-                                    "Impossible de créer votre compte. "
-                                    "Veuillez réessayer.",
-                                )
-                            )
-
-                        except requests.RequestException:
-                            st.error(
-                                "Connexion au serveur impossible. "
-                                "Vérifiez votre connexion puis réessayez."
-                            )
+                        if response.status_code == 200:
+                            _apply_auth_payload(response.json(), from_register=True)
+                            st.session_state.registration_pending = None
+                            st.session_state.needs_interest_selection = True
+                            st.session_state.onboarding_notice = "Bienvenue ! Choisissez vos centres d'int\u00e9r\u00eat."
+                            st.rerun()
+                        st.session_state.registration_error = _api_error(response)
+                    except requests.RequestException:
+                        st.session_state.registration_error = (
+                            "Le serveur n'a pas r\u00e9pondu. R\u00e9essayez avec les m\u00eames informations : "
+                            "votre demande sera reprise sans cr\u00e9er un second compte."
+                        )
+                    st.session_state.registration_pending = None
+                    st.rerun()
 
         st.markdown(
             '<div class="mc-auth-foot">Vos données sont traitées '
@@ -1450,7 +1506,7 @@ def render_interest_onboarding():
                     )
                 else:
                     try:
-                        response = requests.put(
+                        response = api_request("PUT",
                             f"{API_URL}/students/{user_id}/themes",
                             json={"themes": chosen},
                             headers=auth_headers(),
@@ -1508,7 +1564,7 @@ def _fetch_student_feedback(user_id):
     """Charge les evaluations de l'etudiant (une fois par session ou apres action)."""
 
     try:
-        response = requests.get(
+        response = api_request("GET",
             f"{API_URL}/feedback/{user_id}",
             headers=auth_headers(),
             timeout=30
@@ -1538,7 +1594,7 @@ def _fetch_student_recommendations(user_id, lambda_param):
     """Recupere les recommandations du modele attribue et memorise l'etat."""
 
     try:
-        response = requests.get(
+        response = api_request("GET",
             f"{API_URL}/recommend/{user_id}",
             params={"top_k": 10, "lambda_param": lambda_param},
             headers=auth_headers(),
@@ -1569,9 +1625,10 @@ def _fetch_student_recommendations(user_id, lambda_param):
             "puis réessayez."
         )
 
-    st.session_state.student_recs_user = user_id
-    st.session_state.student_recs_lambda = lambda_param
-    st.session_state.student_dirty = False
+    st.session_state.student_dirty = True
+    st.session_state.student_recs_stale = True
+    if st.button("R\u00e9essayer les recommandations", key="recommendations_retry"):
+        st.rerun()
     return False
 
 
@@ -1585,7 +1642,7 @@ def _fetch_student_history(user_id):
         return True
 
     try:
-        response = requests.get(
+        response = api_request("GET",
             f"{API_URL}/students/{user_id}/history",
             headers=auth_headers(),
             timeout=30,
@@ -1614,7 +1671,7 @@ def _fetch_student_profile(user_id):
     """Charge le profil de l'etudiant et synchronise les informations simples."""
 
     try:
-        response = requests.get(
+        response = api_request("GET",
             f"{API_URL}/auth/me",
             headers=auth_headers(),
             timeout=30,
@@ -1849,7 +1906,7 @@ def practice(uid):
             return
         url = API_URL + "/learning/quiz"
         try:
-            res = requests.get(url, headers=auth_headers(),timeout=12)
+            res = api_request("GET", url, headers=auth_headers(),timeout=12)
             res.raise_for_status()
             data=res.json()
             st.subheader(data["topic"])
@@ -1875,7 +1932,7 @@ def practice(uid):
                     if None in answers:
                         st.warning("Répondez à toutes les questions.")
                     else:
-                        res=requests.post(url,json=dict(request_id=token,answers=answers),
+                        res=api_request("POST", url,json=dict(request_id=token,answers=answers),
                                           headers=auth_headers(),timeout=12)
                         res.raise_for_status()
                         st.session_state["correction_"+uid]=res.json()
@@ -1920,7 +1977,6 @@ def _render_student_home(user_id):
             "Niveau de diversité",
             options=list(DIVERSITY_LEVELS.keys()),
             format_func=lambda key: DIVERSITY_LEVELS[key]["label"],
-            default="preferences",
             required=True,
             key="student_diversity_level",
             label_visibility="collapsed",
@@ -2104,7 +2160,7 @@ def _render_student_interests(user_id):
                 )
             else:
                 try:
-                    response = requests.put(
+                    response = api_request("PUT",
                         f"{API_URL}/students/{user_id}/themes",
                         json={"themes": chosen},
                         headers=auth_headers(),
@@ -2497,7 +2553,7 @@ def _render_student_profile(user_id):
                 )
             else:
                 try:
-                    response = requests.post(
+                    response = api_request("POST",
                         f"{API_URL}/auth/change-password",
                         json={
                             "current_password": current_value,
@@ -2560,7 +2616,7 @@ def _render_student_profile(user_id):
                     width="stretch",
                 ):
                     try:
-                        response = requests.delete(
+                        response = api_request("DELETE",
                             f"{API_URL}/students/{user_id}/history",
                             headers=auth_headers(),
                             timeout=30,
@@ -3944,7 +4000,7 @@ def _render_mmr_preview(data):
         preview = cache[cache_key]
     else:
         try:
-            response = requests.get(
+            response = api_request("GET",
                 f"{API_URL}/admin/mmr-preview",
                 params={
                     "user_id": user_id,
@@ -4012,7 +4068,7 @@ def _load_final_dashboard(force=False):
         return st.session_state.final_dashboard
 
     try:
-        response = requests.get(
+        response = api_request("GET",
             f"{API_URL}/admin/final-dashboard",
             headers=auth_headers(),
             timeout=60
@@ -4153,7 +4209,7 @@ def _live_dashboard(period):
         _render_final_dashboard_technical(data)
         st.subheader("Apprentissage · participants réels")
         try:
-            res=requests.get(API_URL+"/admin/learning",headers=auth_headers(),timeout=15)
+            res=api_request("GET", API_URL+"/admin/learning",headers=auth_headers(),timeout=15)
             res.raise_for_status()
             summary=res.json()
             st.dataframe(pd.DataFrame(summary["groups"]).T)
@@ -4273,7 +4329,7 @@ def render_forced_password_change():
                     )
                 else:
                     try:
-                        response = requests.post(
+                        response = api_request("POST",
                             f"{API_URL}/auth/change-password",
                             json={
                                 "current_password": current_value,
@@ -4371,7 +4427,7 @@ def render_activation_gate():
                     )
                 else:
                     try:
-                        response = requests.post(
+                        response = api_request("POST",
                             f"{API_URL}/auth/activate",
                             json={
                                 "consent": True,
@@ -4435,6 +4491,8 @@ def render_activation_gate():
 # =====================================================
 
 # 1. Page d'authentification si non connecte
+sync_browser_session()
+
 if not is_authenticated():
 
     render_auth_page()
