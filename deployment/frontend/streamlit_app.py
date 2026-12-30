@@ -80,7 +80,7 @@ html, body, .stApp {
     padding-bottom: 4rem;
 }
 
-#MainMenu, footer, [data-testid="stToolbar"] {
+#MainMenu, footer, [data-testid="stAppDeployButton"] {
     display: none !important;
 }
 
@@ -174,6 +174,9 @@ html, body, .stApp {
 [data-testid="stSidebar"] {
     background: linear-gradient(180deg, #0f172a 0%, #111d37 100%) !important;
     border-right: 1px solid #1e293b;
+}
+
+[data-testid="stSidebar"][data-collapsed="false"] {
     width: 292px !important;
     min-width: 292px !important;
     max-width: 292px !important;
