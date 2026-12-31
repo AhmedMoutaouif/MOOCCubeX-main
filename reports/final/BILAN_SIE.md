@@ -1,5 +1,13 @@
 # Bilan de conformité · 27 décembre 2026
 
+## Test temporel du 31 décembre 2026
+
+Sur 10 000 profils historiques, MF + TF-IDF à poids égaux arrive en tête des sept modèles avec un nDCG@10 de 0,0651 et un rappel@10 de 11,76 %. Le Two-Tower hybride réentraîné atteint 0,0486 et couvre 66,67 % du catalogue, contre 44,72 % pour MF + TF-IDF. Le moteur en service reste inchangé.
+
+L’étude antérieure sur 512 profils inclut aussi KNN et MMR. Ses scores ne se comparent pas directement à ceux du nouveau test. Les deux études portent sur des profils historiques avec des inscriptions connues.
+
+## Étude initiale du 27 décembre
+
 Base Git c632e4e, branche locale feature/finalisation-sie. Aucune fusion, publication ou connexion à Supabase. Aucune sauvegarde distante effectuée. Les essais ont utilisé des bases jetables et les fichiers d’apprentissage publics présents localement. Les documents PDF de référence sont inchangés.
 
 ## Résultats des contrôles

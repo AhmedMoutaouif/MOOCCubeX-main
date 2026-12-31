@@ -7,7 +7,7 @@ Encadrement · Pr. Abdelaaziz Hessane
 
 > Dans un catalogue de 3 003 cours classables, quelle place donner au contenu, aux voisins et à la diversité quand un étudiant vient de s’inscrire ?
 
-Dossier scientifique de révision · 27 décembre 2026
+Dossier scientifique de révision · 31 décembre 2026
 Échéance initiale · 25 décembre 2026 à 23 h 59
 Groupe, noms des deux étudiants et cohortes à renseigner par le binôme.
 Dépôt · https://github.com/AhmedMoutaouif/MOOCCubeX-main
@@ -17,13 +17,13 @@ Version examinée · c632e4e et branche locale feature/finalisation-sie
 ---
 # Résumé et plan de lecture
 ## Résumé
-Dans un catalogue de cours très dispersé, un étudiant nouvellement inscrit fournit peu de traces pour orienter ses choix. Nous étudions comment combiner contenu, préférences observées et recherche vectorielle dans le contexte du Master SIE de Meknès. Le système associe une factorisation matricielle à des descriptions TF-IDF et diversifie le classement par MMR. Une tour de cours entraînée hors ligne alimente un index HNSW. Sur un échantillon de 512 profils publics disposant d’un historique, Item-KNN associé au contenu obtient un nDCG@10 de 0,0771, une diversité intra-liste de 0,9051 et une couverture de 26,77 %. Le modèle Two-Tower hybride atteint 0,0052. Ces écarts motivent une évaluation distincte des candidats et du classement. Une série locale sur PostgreSQL donne une latence P95 de 75,1 ms sans cache. Les volumes authentiques TN et TA restent à confirmer. Le dispositif sépare les simulations des participants consentants, pseudonymise les identifiants et permet l’effacement de l’historique. La gouvernance des transferts reste à valider.
+Sur 10 000 profils historiques, MF + TF-IDF à poids égaux arrive en tête des sept modèles avec un nDCG@10 de 0,0651 et un rappel@10 de 11,76 %. Le Two-Tower hybride réentraîné atteint 0,0486 et couvre 66,67 % du catalogue, contre 44,72 % pour MF + TF-IDF. Le moteur en service reste inchangé. Les effets pédagogiques et les performances des nouveaux inscrits restent à évaluer. L’annexe présente le protocole et les résultats détaillés.
 Mots-clés · recommandation éducative, hybridation, FAISS, diversité, consentement.
 ## Abstract
-New students have little interaction history to guide course selection. We examine a hybrid recommender for a Moroccan graduate programme using public MOOCCubeX enrolments. The application combines matrix factorization with text features and reranks candidates for diversity. A course encoder trained offline supplies vectors for approximate retrieval. In a retrospective sample of 512 warm profiles, item neighbours combined with content achieved 0.0771 nDCG at ten, 0.9051 intra-list diversity and 26.77 percent coverage. A hybrid two-tower model performed poorly on this sample. Local PostgreSQL tests yielded a 75.1 millisecond uncached P95. These experiments do not establish learning gains. Online participation in either cohort remains unverified. The system separates demonstration records, supports history deletion and limits exposure of student identifiers. Hosting and data transfer arrangements still require institutional review.
+On 10,000 historical profiles, equally weighted matrix factorization and TF-IDF ranked first among seven models (test nDCG@10 of 0.0651). The retrained hybrid Two-Tower achieved 0.0486 and reached more of the catalogue. This offline experiment does not establish learning outcomes or performance for new users.
 Keywords · recommender systems, education, retrieval, diversity, privacy.
 ## Sommaire
-3 Problème et hybridation · 4 Données · 5 Méthodes · 6 Résultats · 7 Architecture · 8 Parcours · 9 Tableau de bord · 10 Performances · 11 A/B · 12 Carte du modèle · 13 Conclusion et références
+3 Problème et hybridation · 4 Données · 5 Méthodes · 6 Résultats · 7 Architecture · 8 Parcours · 9 Tableau de bord · 10 Performances · 11 A/B · 12 Carte du modèle · 13 Conclusion et références · 14 Test temporel
 
 ---
 # 1 · De l’intérêt à la sélection
@@ -72,7 +72,7 @@ ILD mesure la moyenne des distances cosinus TF-IDF entre paires. La couverture r
 > La diversité calculée dans un espace lexical ne mesure pas directement la variété des compétences acquises.
 
 ---
-# 3.3 · Résultats sur 512 profils
+# 3.3 · Étude initiale sur 512 profils
 ## Tableau 2 · Relecture du test après le dépôt, K = 10
 |Méthode|P|R = HR|MRR|nDCG|ILD|Couverture|
 |---|---:|---:|---:|---:|---:|---:|
@@ -178,7 +178,7 @@ Le système conserve des coordonnées et des identifiants internes. Une pseudony
 ---
 # 6 · Conclusion et perspectives
 ## Décision proposée
-Le résultat central est la force d’une méthode simple combinant voisinage et contenu. L’index vectoriel retrouve les voisins attendus rapidement, mais cette fidélité technique ne garantit pas la qualité du classement. L’intérêt du système pour le master dépend aussi de la disponibilité des ressources et de leur langue.
+La fusion MF + TF-IDF obtient le meilleur classement du test à 10 000 profils (annexe). Le voisinage associé au contenu domine l’étude distincte à 512 profils. L’index vectoriel retrouve les voisins attendus rapidement, mais cette fidélité technique ne garantit pas la qualité du classement. L’intérêt du système pour le master dépend aussi de la disponibilité des ressources et de leur langue.
 Pour l’ENT de l’ENS, la priorité est de relier les fiches à des ressources vérifiées, puis de tester le comportement de nouveaux inscrits. Avant une nouvelle campagne, figer les modèles, consigner les versions et définir le critère principal. Mesurer ensuite les latences à chaud et au réveil sur le service autorisé.
 ## Reproductibilité et chronologie
 Les résultats anciens sont conservés dans RAPPORT_ARCHIVE_AVANT_SUPABASE.md et les tableaux phase2*. La relecture temporelle et les essais techniques de cette révision datent du 27 décembre, après l’échéance initiale. Les nouvelles données proviennent de analysis/sie_test.py et des tests locaux dans deployment/tests. Une nouvelle collecte ne doit jamais être antidatée.
@@ -190,3 +190,27 @@ Les résultats anciens sont conservés dans RAPPORT_ARCHIVE_AVANT_SUPABASE.md et
 [5] Carbonell J., Goldstein J. The use of MMR, diversity-based reranking for reordering documents and producing summaries. SIGIR, 1998. https://doi.org/10.1145/290941.291025
 [6] Royaume du Maroc. Loi n° 09-08 relative à la protection des personnes physiques à l’égard du traitement des données à caractère personnel. CNDP · https://www.cndp.ma/
 [7] A. Hessane. Énoncé et gabarit du mini-projet de systèmes de recommandation pour l’éducation, ENS Meknès, année 2026–2027.
+
+---
+# Annexe · Test sur 10 000 profils
+## Sept modèles sur le même catalogue
+Sur 10 000 profils historiques, MF + TF-IDF à poids égaux arrive en tête des sept modèles avec un nDCG@10 de 0,0651 et un rappel@10 de 11,76 %. Le Two-Tower hybride réentraîné atteint 0,0486 et couvre 66,67 % du catalogue, contre 44,72 % pour MF + TF-IDF. Le moteur en service reste inchangé.
+
+|Modèle|nDCG validation|nDCG test|Rappel test|Couverture test|
+|---|---:|---:|---:|---:|
+|MF + TF-IDF (50/50)|0,0832|0,0651|11,76%|44,72%|
+|Two-Tower hybride|0,0616|0,0486|9,16%|66,67%|
+|MF|0,0528|0,0478|8,61%|6,83%|
+|TF-IDF|0,0610|0,0461|8,41%|82,02%|
+|Two-Tower ID|0,0497|0,0409|7,81%|69,03%|
+|NCF temporel|0,0396|0,0360|6,67%|3,13%|
+|Popularité|0,0368|0,0336|6,06%|1,07%|
+
+## Comment lire le classement
+Une inscription cible par profil, dix suggestions et 3 003 cours candidats. Le rappel indique la part de profils pour lesquels la cible figure dans la liste. La couverture mesure la part des cours proposés au moins une fois.
+## Entraînement et sélection
+Les trois modèles neuronaux utilisent uniquement les 6 723 381 inscriptions du train. NCF abandonne le découpage aléatoire. Les tours utilisent des connexions résiduelles et quatre négatifs par exemple. La variante hybride projette le texte TF-IDF réduit à 128 dimensions.
+La sélection sur 2 000 profils de validation retient la quatrième époque pour chaque candidat. Le tableau présente 10 000 profils par partition. Au test, on exclut les cours du train et de la validation. Les profils restent figés sur le train. Vingt cibles hors catalogue sont exclues avant le tirage du test.
+## Décision et limites
+L’écart de nDCG@10 entre Two-Tower hybride et MF + TF-IDF est de −0,0165 (intervalle à 95 % par bootstrap apparié de −0,0208 à −0,0123). Le filtrage précède le découpage temporel par utilisateur, qui accepte les égalités de dates. Les performances des nouveaux inscrits restent à établir.
+Source · analysis/retrain_offline.py et comparison_temporal.csv. L’étude sur 512 profils en page 6 reste distincte.

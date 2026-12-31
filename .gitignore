@@ -49,6 +49,7 @@ scripts/relations/
 
 # Candidats de réentraînement privés
 /models/versions/**/*.npz
+/experiments/temporal_20261231/
 .env
 .env.*
 !.env.example

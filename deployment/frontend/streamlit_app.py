@@ -3208,28 +3208,25 @@ def _render_final_dashboard_diversity(data):
 def _render_final_dashboard_offline(data):
     st.markdown("#### 7. Comparaison hors ligne des modèles")
     offline = data.get("offline_comparison", {})
-    model_comparison = offline.get("model_comparison", {})
-    if model_comparison.get("status") == "ok":
-        st.caption(
-            f"Validation holdout (Top-10) — source : "
-            f"{model_comparison.get('source')}"
-        )
-        st.dataframe(
-            pd.DataFrame([
-                {
-                    "Modèle": item.get("model"),
-                    "Precision@10": item.get("precision_at_10"),
-                    "Recall@10": item.get("recall_at_10"),
-                    "NDCG@10": item.get("ndcg_at_10")
-                }
-                for item in model_comparison.get("models", [])
-            ]),
-            width="stretch",
-            hide_index=True
-        )
-    else:
-        st.warning(model_comparison.get("reason") or "Données insuffisantes")
-
+    for key, title in [("test_comparison", "Test final"), ("model_comparison", "Validation")]:
+        comparison = offline.get(key, {})
+        rows = comparison.get("models", [])
+        if not rows:
+            st.warning(f"{title} indisponible")
+            continue
+        st.markdown(f"**{title} · {rows[0]['users']:,} profils historiques**".replace(",", " "))
+        st.dataframe(pd.DataFrame([{
+            "Modèle": row["model"],
+            "Précision@10": round(row["precision_at_10"], 5),
+            "Rappel@10": round(row["recall_at_10"], 4),
+            "nDCG@10": round(row["ndcg_at_10"], 4),
+            "Couverture (%)": round(100 * row["coverage"], 2),
+            "Diversité TF-IDF": round(row["ild_tfidf"], 4),
+        } for row in rows]), width="stretch", hide_index=True)
+    st.caption("Les modèles sont sélectionnés sur la validation. Au test, les cours déjà "
+               "vus en entraînement et en validation sont exclus. Ces scores ne mesurent "
+               "pas les résultats des nouveaux inscrits.")
+    st.markdown("#### Étude d’ablation antérieure")
     offline_study = offline.get("offline_study", {})
     if offline_study.get("status") == "ok":
         st.caption(

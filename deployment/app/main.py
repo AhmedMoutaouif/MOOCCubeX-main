@@ -25,6 +25,7 @@ from app.services.experiment import (
 )
 from app.services.final_dashboard import (
     compute_final_dashboard,
+    load_model_comparison,
     RECRUITMENT_TARGET_STUDENTS,
     RECRUITMENT_TARGET_INTERACTIONS,
     INTERACTION_EVENT_TYPES
@@ -103,9 +104,6 @@ from app.security import (
 BASE_DIR = Path(__file__).resolve().parents[2]
 
 # Metriques qualite hors ligne (evaluation sur jeu de validation)
-MODEL_COMPARISON_PATH = (
-    BASE_DIR / "data" / "processed" / "comparison_validation_common.csv"
-)
 
 # Etude d'ablation hors ligne complete (HR@K, MRR@K, ILD, Coverage, Novelty).
 OFFLINE_ABLATION_PATH = (
@@ -1419,41 +1417,12 @@ def get_admin_metrics(current_user: dict = Depends(require_admin)):
 # =====================================================
 
 @app.get("/admin/model-comparison")
-def get_model_comparison(current_user: dict = Depends(require_admin)):
-
-    if not MODEL_COMPARISON_PATH.exists():
-
-        raise HTTPException(
-            status_code=404,
-            detail="Comparaison des modèles indisponible."
-        )
-
-    models = []
-
-    with open(MODEL_COMPARISON_PATH, encoding="utf-8-sig") as handle:
-
-        reader = csv.DictReader(handle)
-
-        for row in reader:
-
-            models.append({
-                "model": row.get("Modèle"),
-                "precision_at_10": round(
-                    float(row.get("Precision@10", 0)), 4
-                ),
-                "recall_at_10": round(
-                    float(row.get("Recall@10", 0)), 4
-                ),
-                "ndcg_at_10": round(
-                    float(row.get("NDCG@10", 0)), 4
-                )
-            })
-
-    return {
-        "metric": "validation_holdout",
-        "k": 10,
-        "models": models
-    }
+def get_model_comparison(current_user: dict = Depends(require_admin),
+                         split: str = Query("validation", pattern="^(validation|test)$")):
+    result = load_model_comparison(split)
+    if result["status"] != "ok":
+        raise HTTPException(status_code=404, detail=result["reason"])
+    return result
 
 
 # =====================================================

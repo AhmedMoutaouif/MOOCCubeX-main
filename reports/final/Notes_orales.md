@@ -12,11 +12,11 @@ Membre 1 · 40 secondes. Un retour fréquent peut refléter une difficulté. Pr�
 
 ## 3. Un catalogue dense en cours, peu de traces par profil
 
-Membre 1 · 45 secondes. Le noyau filtré retient les utilisateurs ayant au moins dix cours. Une case vide peut simplement indiquer qu’un cours n’a pas été proposé. L’échantillon favorise donc les étudiants actifs. Les données du master restent séparées.
+Membre 1 · 45 secondes. Le noyau filtré retient les utilisateurs ayant au moins cinq cours. Une case vide peut simplement indiquer qu’un cours n’a pas été proposé. L’échantillon favorise donc les étudiants actifs. Les données du master restent séparées.
 
 ## 4. Comparer les modèles sur le même choix
 
-Membre 1 · 45 secondes. Le test concerne une cible binaire par utilisateur. Présenter popularité, voisinage cosinus, MF et contenu. Le notebook NCF historique utilisait un split aléatoire. La sonde complémentaire est entraînée uniquement sur le train des profils tirés. Aucune conclusion sur le démarrage à froid.
+Membre 1 · 45 secondes. NCF et les deux tours ont été réentraînés uniquement sur les inscriptions du train. La quatrième époque est retenue sur validation. Le filtrage initial favorise les profils actifs. Des dates égales sont possibles.
 
 ## 5. Deux tours, un espace de recherche
 
@@ -26,9 +26,9 @@ Membre 1 · 50 secondes. Les tours encodent les utilisateurs connus et les cours
 
 Membre 1 · 45 secondes. Décrire les quatre patrons : Switching pour les thèmes, Weighted pour le score, Cascade pour le reclassement, Feature Combination dans la tour expérimentale. La recherche ANN limite les candidats après retour positif. Un mode exact permet la comparaison.
 
-## 7. Le voisinage reste compétitif
+## 7. MF + TF-IDF arrive en tête
 
-Membre 1 · 45 secondes. Lire les résultats sans confondre validation et test. La variante hybride des tours arrive dernière sur cet échantillon. Les similarités moyennes ne démontrent pas un effondrement. Évoquer les négatifs et la qualité descriptive comme hypothèses à tester. Passer la parole au second membre.
+Membre 1 · 45 secondes. Sur 10 000 profils historiques, MF + TF-IDF à poids égaux arrive en tête des sept modèles avec un nDCG@10 de 0,0651 et un rappel@10 de 11,76 %. Le Two-Tower hybride réentraîné atteint 0,0486 et couvre 66,67 % du catalogue, contre 44,72 % pour MF + TF-IDF. Le moteur en service reste inchangé. L’écart de nDCG du modèle hybride à deux tours est de −0,0165, avec un intervalle apparié à 95 % de −0,0208 à −0,0123.
 
 ## 8. La diversité a un coût mesurable
 

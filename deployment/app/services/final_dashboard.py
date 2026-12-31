@@ -53,7 +53,7 @@ from app.services.recommender import (
 BASE_DIR = Path(__file__).resolve().parents[3]
 
 MODEL_COMPARISON_PATH = (
-    BASE_DIR / "data" / "processed" / "comparison_validation_common.csv"
+    BASE_DIR / "data" / "processed" / "comparison_temporal.csv"
 )
 OFFLINE_ABLATION_PATH = (
     BASE_DIR / "reports" / "final" / "phase2_ablation_models.csv"
@@ -419,39 +419,32 @@ def _top_courses_texts(recommender, counts, limit=5):
     return rows
 
 
-def _load_model_comparison():
-
-    if not MODEL_COMPARISON_PATH.exists():
-        return {
-            "status": "unavailable",
-            "label": INSUFFICIENT_LABEL,
-            "reason": "Fichier de comparaison hors ligne indisponible.",
-            "source": MODEL_COMPARISON_PATH.name,
-            "models": []
-        }
-
+def load_model_comparison(split="validation"):
+    names = {"mf_tfidf_0.5": "MF + TF-IDF (50/50)", "two_tower": "Two-Tower ID",
+             "hybrid": "Two-Tower hybride", "ncf": "NCF temporel",
+             "popularity": "Popularité", "mf": "MF", "tfidf": "TF-IDF"}
     models = []
-
-    with open(MODEL_COMPARISON_PATH, encoding="utf-8-sig") as handle:
-        for row in csv.DictReader(handle):
-            try:
-                models.append({
-                    "model": row.get("Modèle"),
-                    "precision_at_10": round(float(row.get("Precision@10", 0)), 4),
-                    "recall_at_10": round(float(row.get("Recall@10", 0)), 4),
-                    "ndcg_at_10": round(float(row.get("NDCG@10", 0)), 4)
-                })
-            except (TypeError, ValueError):
-                continue
-
+    if MODEL_COMPARISON_PATH.exists():
+        with MODEL_COMPARISON_PATH.open(encoding="utf-8-sig") as handle:
+            for row in csv.DictReader(handle):
+                if row["split"] == split:
+                    models.append({
+                        "model": names[row["model"]],
+                        "precision_at_10": float(row["precision@10"]),
+                        "recall_at_10": float(row["recall@10"]),
+                        "ndcg_at_10": float(row["ndcg@10"]),
+                        "coverage": float(row["coverage"]),
+                        "ild_tfidf": float(row["ild_tfidf"]),
+                        "users": int(row["users"]),
+                    })
+    models.sort(key=lambda item: -item["ndcg_at_10"])
     return {
         "status": "ok" if models else "unavailable",
         "label": None if models else INSUFFICIENT_LABEL,
-        "reason": None if models else "Aucune métrique hors ligne lisible.",
+        "reason": None if models else "Comparaison temporelle indisponible.",
         "source": MODEL_COMPARISON_PATH.name,
-        "metric": "validation_holdout",
-        "k": 10,
-        "models": models
+        "metric": "validation_holdout" if split == "validation" else "test_holdout",
+        "k": 10, "models": models
     }
 
 
@@ -1444,7 +1437,8 @@ def compute_final_dashboard(recommender):
         # ==============================================================
 
         offline_comparison = {
-            "model_comparison": _load_model_comparison(),
+            "model_comparison": load_model_comparison(),
+            "test_comparison": load_model_comparison("test"),
             "offline_study": _load_offline_study()
         }
 
