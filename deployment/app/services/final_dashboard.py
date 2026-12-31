@@ -56,7 +56,7 @@ MODEL_COMPARISON_PATH = (
     BASE_DIR / "data" / "processed" / "comparison_temporal.csv"
 )
 OFFLINE_ABLATION_PATH = (
-    BASE_DIR / "reports" / "final" / "phase2_ablation_models.csv"
+    BASE_DIR / "data" / "processed" / "phase2_ablation_models.csv"
 )
 ETL_REPORT_PATH = BASE_DIR / "data" / "processed" / "etl_report.json"
 

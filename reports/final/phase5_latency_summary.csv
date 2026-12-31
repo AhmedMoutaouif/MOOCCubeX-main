@@ -1,7 +1,0 @@
-mode,n,mean_ms,p50_ms,p95_ms,p99_ms,max_ms
-"Recommender (calcul seul, sans HTTP)",180,0.4669,0.0441,1.6629,3.3574,5.1866
-Client de test /health (plancher transport),50,13.6743,13.2383,17.0714,18.6028,18.8161
-API serveur SANS cache (middleware),900,32.5157,30.462,37.8087,83.2646,376.281
-API serveur AVEC cache (middleware),900,32.5272,29.888,34.2479,89.1353,492.881
-API client SANS cache (transport inclus),900,46.0859,43.2838,55.7747,121.7123,432.6264
-API client AVEC cache (transport inclus),900,46.3006,42.7494,50.983,140.7866,508.2806

@@ -1,8 +1,0 @@
-{
-  "n_eval_users": 10000,
-  "n_catalog": 3003,
-  "best_alpha_ndcg10": 0.5,
-  "alpha": 0.5,
-  "theme_boost": 0.15,
-  "note": "Protocole commun ; theme_boost/MMR evalues hors ligne ; les themes sont derives de l'historique TRAIN (aucune fuite du test)."
-}

@@ -12,6 +12,7 @@ from playwright.sync_api import sync_playwright
 
 root=Path(__file__).resolve().parents[1]
 out=root.parent/"reports/final"
+out.mkdir(parents=True, exist_ok=True)
 def port():
     with socket.socket() as sock:
         sock.bind(("127.0.0.1",0))

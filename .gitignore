@@ -78,3 +78,11 @@ notebooks.rar
 /reports/final/.capture_request
 /reports/final/Dossier_SIE.zip
 /reports/final/Rapport_SIE.html
+
+# Documents et sorties conservés sur le poste de travail
+/reports/
+/Gabarit*.pdf
+/RecSys_miniProjet.pdf
+/data/demo/seed_demo_40_report.json
+/data/processed/etl_report.json
+/MOOCCubeX-code.zip

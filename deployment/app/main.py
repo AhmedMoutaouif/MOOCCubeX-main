@@ -107,7 +107,7 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 
 # Etude d'ablation hors ligne complete (HR@K, MRR@K, ILD, Coverage, Novelty).
 OFFLINE_ABLATION_PATH = (
-    BASE_DIR / "reports" / "final" / "phase2_ablation_models.csv"
+    BASE_DIR / "data" / "processed" / "phase2_ablation_models.csv"
 )
 
 # Rapport du dernier ETL (statut reel) et registre des modeles (reentrainement).
