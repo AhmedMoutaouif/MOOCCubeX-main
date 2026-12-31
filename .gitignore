@@ -54,3 +54,27 @@ scripts/relations/
 .env.*
 !.env.example
 notebooks.rar
+
+# Environnement local et données privées
+/.vscode/
+/tmp*/
+/.streamlit/secrets.toml
+/deployment/.streamlit/secrets.toml
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite*-*
+/experiments/
+/analysis/*_results.json
+/data/campaign/seed_campaign_simulation_report.json
+
+# Exports intermédiaires et aperçus
+/reports/final/*_log.txt
+/reports/final/*_small.png
+/reports/final/preview_live.png
+/reports/final/ab_render.png
+/reports/final/accueil_render.png
+/reports/final/.capture_request
+/reports/final/Dossier_SIE.zip
+/reports/final/Rapport_SIE.html

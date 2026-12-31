@@ -28,11 +28,22 @@ section:first-of-type{background:#102c43;color:white}section:first-of-type h1{fo
 section:first-of-type h2,section:first-of-type header,section:first-of-type footer{color:#68e2cc}
 section:first-of-type blockquote{background:#18405b;margin:12mm 0}
 section:nth-child(6) table{font:9pt Arial}
+a{color:#006c61}section:first-of-type a{color:#68e2cc}
+section:nth-child(14) td:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+section:nth-child(14) td:nth-child(3){font-weight:bold;color:#005d54}
+section:nth-child(14) tbody tr:first-child{background:#d3f4e9}
 section:last-child{break-after:auto}
+article a{text-decoration-thickness:1px;text-underline-offset:3px}
 """
 html='<meta charset="utf-8"><style>'+css+'</style>'
 for i,page in enumerate(pages,1):
     rendered=md.render(page.strip())
+    if i==14:
+        from re import sub
+        def bar(match):
+            value=float(match[1].replace(",","."))
+            return f'<td style="background:linear-gradient(90deg,#a4e1d5 {100*value/.08:.2f}%,transparent 0)">{match[1]}</td>'
+        rendered=sub(r"(?<=</td>\n)<td>(0,\d{4})</td>(?=\n<td>\d+,\d+%)",bar,rendered)
     if i==6:
         # Make ranking differences visible without changing the reported values.
         for row in rows:
